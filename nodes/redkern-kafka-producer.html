@@ -1,0 +1,96 @@
+<script type="text/javascript">
+(function () {
+    "use strict";
+    RED.nodes.registerType("redkern-kafka-producer", {
+            category: "redkern kafka",
+            color: "#C3C7EC",
+            defaults: {
+                name: { value: "" },
+                broker: { value: "", type: "redkern-kafka-broker", required: true },
+                topic: { value: "" },
+                valueFormat: { value: "json", validate: function (v) { return ["json", "string", "raw", "avro", "protobuf", "protobuf-raw"].indexOf(v) !== -1; } },
+                registry: { value: "", type: "redkern-kafka-registry", required: false },
+                subject: { value: "" },
+                schemaVersion: { value: "latest", validate: function (v) { return v === "" || v === "latest" || /^[1-9]\d*$/.test(v); } },
+                messageType: { value: "" },
+                protoSchema: { value: "" },
+                autoRegister: { value: false },
+                schemaText: { value: "" },
+                concurrency: { value: 256, validate: RED.validators.number() },
+                maxQueue: { value: 10000, validate: RED.validators.number() },
+                errorOutput: { value: false },
+                traceHeaders: { value: true },
+                protoKeepCase: { value: true },
+                legacyMsgFields: { value: false },
+                outputs: { value: 1 }
+            },
+            inputs: 1,
+            outputs: 1,
+            icon: "redkern-kafka-producer.svg",
+            paletteLabel: function () { return this._("producer.paletteLabel"); },
+            label: function () { return this.name || this.topic || this._("producer.paletteLabel"); },
+            labelStyle: function () { return this.name ? "node_label" : "node_label_italic"; },
+            inputLabels: function () { return this._("producer.ports.record"); },
+            outputLabels: function (index) { return index === 0 ? this._("producer.ports.sent") : this._("producer.ports.error"); },
+            oneditprepare: function () {
+            var node = this;
+            var tabs = RED.tabs.create({ id: "redkern-kafka-producer-tabs", onchange: function (tab) { $("#redkern-kafka-producer-tabs-content").children().hide(); $("#" + tab.id).show(); } });
+            ["general", "reliability", "advanced"].forEach(function (name) { tabs.addTab({ id: "redkern-kafka-producer-tab-" + name, label: node._("producer.tabs." + name) }); });
+            tabs.activateTab("redkern-kafka-producer-tab-general");
+            node.editor_protoSchema = RED.editor.createEditor({ id: "redkern-kafka-producer-editor-protoSchema", mode: "text", value: $("#node-input-protoSchema").val() || "" });
+            node.editor_schemaText = RED.editor.createEditor({ id: "redkern-kafka-producer-editor-schemaText", mode: "text", value: $("#node-input-schemaText").val() || "" });
+            function sync() {
+                var format = $("#node-input-valueFormat").val();
+                var registry = format === "avro" || format === "protobuf";
+                $("#node-input-registry, #node-input-subject, #node-input-schemaVersion, #node-input-autoRegister").closest(".form-row").toggle(registry);
+                $("#node-input-messageType").closest(".form-row").toggle(format === "protobuf" || format === "protobuf-raw");
+                $("#node-input-protoSchema").closest(".form-row").toggle(format === "protobuf-raw");
+                $("#node-input-schemaText").closest(".form-row").toggle(registry && $("#node-input-autoRegister").is(":checked"));
+            }
+            $("#node-input-valueFormat, #node-input-autoRegister").on("change", sync);
+            sync();
+        },
+            oneditsave: function () {
+            var node = this;
+            $("#node-input-protoSchema").val(node.editor_protoSchema.getValue()); node.editor_protoSchema.destroy(); delete node.editor_protoSchema;
+            $("#node-input-schemaText").val(node.editor_schemaText.getValue()); node.editor_schemaText.destroy(); delete node.editor_schemaText;
+            node.outputs = $("#node-input-errorOutput").is(":checked") ? 2 : 1;
+        },
+            oneditcancel: function () {
+            var node = this;
+            node.editor_protoSchema.destroy(); delete node.editor_protoSchema;
+            node.editor_schemaText.destroy(); delete node.editor_schemaText;
+        }
+        });
+})();
+</script>
+
+<script type="text/html" data-template-name="redkern-kafka-producer">
+    <div class="form-row"><ul style="min-width: 500px; margin-bottom: 20px;" id="redkern-kafka-producer-tabs"></ul></div>
+    <div id="redkern-kafka-producer-tabs-content">
+    <div id="redkern-kafka-producer-tab-general" style="display: none;">
+    <div class="form-row"><label for="node-input-name"><i class="fa fa-tag"></i> <span data-i18n="producer.label.name"></span></label><input type="text" id="node-input-name" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-input-broker"><i class="fa fa-server"></i> <span data-i18n="producer.label.broker"></span></label><input type="text" id="node-input-broker" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-input-topic"><i class="fa fa-tasks"></i> <span data-i18n="producer.label.topic"></span></label><input type="text" id="node-input-topic" style="width: 70%;" data-i18n="[placeholder]producer.placeholder.topic"></div>
+    <div class="form-row"><label for="node-input-valueFormat"><i class="fa fa-file-code-o"></i> <span data-i18n="producer.label.valueFormat"></span></label><select id="node-input-valueFormat" style="width: 70%;"><option value="json" data-i18n="producer.option.valueFormat.json"></option><option value="string" data-i18n="producer.option.valueFormat.string"></option><option value="raw" data-i18n="producer.option.valueFormat.raw"></option><option value="avro" data-i18n="producer.option.valueFormat.avro"></option><option value="protobuf" data-i18n="producer.option.valueFormat.protobuf"></option><option value="protobuf-raw" data-i18n="producer.option.valueFormat.protobuf-raw"></option></select></div>
+    <div class="form-row"><label for="node-input-registry"><i class="fa fa-book"></i> <span data-i18n="producer.label.registry"></span></label><input type="text" id="node-input-registry" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-input-subject"><i class="fa fa-bookmark"></i> <span data-i18n="producer.label.subject"></span></label><input type="text" id="node-input-subject" style="width: 70%;" data-i18n="[placeholder]producer.placeholder.subject"></div>
+    <div class="form-row"><label for="node-input-schemaVersion"><i class="fa fa-code-fork"></i> <span data-i18n="producer.label.schemaVersion"></span></label><input type="text" id="node-input-schemaVersion" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-input-messageType"><i class="fa fa-cube"></i> <span data-i18n="producer.label.messageType"></span></label><input type="text" id="node-input-messageType" style="width: 70%;"></div>
+    <div class="form-row node-text-editor-row"><label for="node-input-protoSchema"><i class="fa fa-file-code-o"></i> <span data-i18n="producer.label.protoSchema"></span></label><input type="hidden" id="node-input-protoSchema"><div style="height: 160px; min-height: 120px;" class="node-text-editor" id="redkern-kafka-producer-editor-protoSchema"></div></div>
+    <div class="form-row"><label for="node-input-autoRegister"><i class="fa fa-upload"></i> <span data-i18n="producer.label.autoRegister"></span></label><input type="checkbox" id="node-input-autoRegister" style="display: inline-block; width: auto; vertical-align: top;"></div>
+    <div class="form-row node-text-editor-row"><label for="node-input-schemaText"><i class="fa fa-file-code-o"></i> <span data-i18n="producer.label.schemaText"></span></label><input type="hidden" id="node-input-schemaText"><div style="height: 160px; min-height: 120px;" class="node-text-editor" id="redkern-kafka-producer-editor-schemaText"></div></div>
+    </div>
+    <div id="redkern-kafka-producer-tab-reliability" style="display: none;">
+    <div class="form-row"><label for="node-input-concurrency"><i class="fa fa-tasks"></i> <span data-i18n="producer.label.concurrency"></span></label><input type="text" id="node-input-concurrency" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-input-maxQueue"><i class="fa fa-list-ol"></i> <span data-i18n="producer.label.maxQueue"></span></label><input type="text" id="node-input-maxQueue" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-input-errorOutput"><i class="fa fa-sign-out"></i> <span data-i18n="producer.label.errorOutput"></span></label><input type="checkbox" id="node-input-errorOutput" style="display: inline-block; width: auto; vertical-align: top;"></div>
+    </div>
+    <div id="redkern-kafka-producer-tab-advanced" style="display: none;">
+    <div class="form-row"><label for="node-input-traceHeaders"><i class="fa fa-link"></i> <span data-i18n="producer.label.traceHeaders"></span></label><input type="checkbox" id="node-input-traceHeaders" style="display: inline-block; width: auto; vertical-align: top;"></div>
+    <div class="form-row"><label for="node-input-protoKeepCase"><i class="fa fa-text-height"></i> <span data-i18n="producer.label.protoKeepCase"></span></label><input type="checkbox" id="node-input-protoKeepCase" style="display: inline-block; width: auto; vertical-align: top;"></div>
+    <div class="form-row"><label for="node-input-legacyMsgFields"><i class="fa fa-history"></i> <span data-i18n="producer.label.legacyMsgFields"></span></label><input type="checkbox" id="node-input-legacyMsgFields" style="display: inline-block; width: auto; vertical-align: top;"></div>
+    </div>
+    </div>
+    <div class="form-tips" data-i18n="producer.tips.formats"></div>
+</script>

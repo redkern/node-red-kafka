@@ -1,0 +1,7 @@
+@redkern/node-red-kafka
+Copyright 2026 redkern
+
+This product includes software developed by Confluent, Inc. (@confluentinc/kafka-javascript,
+Apache-2.0) and librdkafka (BSD-2-Clause), distributed as a runtime dependency.
+The package was written from scratch; no code of @yroshcha/node-red-contrib-kafka or of the project it
+was forked from is included (KFK-OPS-5).

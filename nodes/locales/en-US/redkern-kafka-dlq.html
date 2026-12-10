@@ -1,0 +1,13 @@
+<script type="text/html" data-help-name="redkern-kafka-dlq">
+<p>Sends a consumed record to the consumer's dead-letter topic and acknowledges it.</p>
+<h3>Inputs</h3>
+<dl class="message-properties">
+<dt>redkern.kafka <span class="property-type">object</span></dt><dd>metadata from a <code>redkern-kafka-consumer</code>.</dd>
+<dt class="optional">error <span class="property-type">object | string</span></dt><dd>reason stored, masked, in the <code>redkern-dlq-error</code> header.</dd>
+</dl>
+<h3>Details</h3>
+<p>Typical use is after a Catch node. The DLQ record keeps the original key, value bytes and headers, and gets <code>redkern-dlq-*</code> headers with the source topic, partition, offset, group and reason <code>flow</code>.</p>
+<p>The consumer must use manual ACK and have a DLQ topic; otherwise the message ends with <code>KAFKA_DLQ_SOURCE_UNAVAILABLE</code>.</p>
+<h3>References</h3>
+<ul><li><a href="https://github.com/redkern/node-red-kafka#dead-letter-topics">README: dead-letter topics</a></li></ul>
+</script>

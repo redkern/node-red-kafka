@@ -1,0 +1,93 @@
+<script type="text/javascript">
+(function () {
+    "use strict";
+    RED.nodes.registerType("redkern-kafka-broker", {
+            category: "config",
+            color: "#C3C7EC",
+            defaults: {
+                name: { value: "" },
+                brokers: { value: "", required: true, validate: function (v) { return /^\s*\$\{[A-Za-z_][A-Za-z0-9_]*\}\s*$/.test(v) || /^\s*[^,\s]+:\d{1,5}(\s*,\s*[^,\s]+:\d{1,5})*\s*$/.test(v); } },
+                saslMechanism: { value: "none", validate: function (v) { return ["none", "PLAIN", "SCRAM-SHA-256", "SCRAM-SHA-512"].indexOf(v) !== -1; } },
+                saslUsername: { value: "" },
+                useTls: { value: false },
+                tlsCaPath: { value: "" },
+                tlsCertPath: { value: "" },
+                tlsKeyPath: { value: "" },
+                tlsRejectUnauthorized: { value: true },
+                acks: { value: "all", validate: function (v) { return ["all", "1", "0"].indexOf(v) !== -1; } },
+                idempotent: { value: true },
+                sessionTimeoutMs: { value: 45000, validate: RED.validators.number() },
+                connectionTimeoutMs: { value: 10000, validate: RED.validators.number() },
+                requestTimeoutMs: { value: 30000, validate: RED.validators.number() },
+                compression: { value: "none", validate: function (v) { return ["none", "gzip", "snappy", "lz4"].indexOf(v) !== -1; } },
+                lingerMs: { value: 5, validate: RED.validators.number() },
+                fetchMaxBytes: { value: 33554432, validate: RED.validators.number() },
+                messageMaxBytes: { value: 1048576, validate: RED.validators.number() },
+                statisticsIntervalMs: { value: 15000, validate: RED.validators.number() }
+            },
+            credentials: {
+                saslPassword: { type: "password" },
+                tlsCa: { type: "password" },
+                tlsCert: { type: "password" },
+                tlsKey: { type: "password" },
+                tlsKeyPassphrase: { type: "password" }
+            },
+            paletteLabel: function () { return this._("broker.paletteLabel"); },
+            label: function () { return this.name || (this.brokers || "").split(",")[0] || this._("broker.paletteLabel"); },
+            oneditprepare: function () {
+            var node = this;
+            var tabs = RED.tabs.create({ id: "redkern-kafka-broker-tabs", onchange: function (tab) { $("#redkern-kafka-broker-tabs-content").children().hide(); $("#" + tab.id).show(); } });
+            ["general", "reliability", "advanced"].forEach(function (name) { tabs.addTab({ id: "redkern-kafka-broker-tab-" + name, label: node._("broker.tabs." + name) }); });
+            tabs.activateTab("redkern-kafka-broker-tab-general");
+            function sync() {
+                var sasl = $("#node-config-input-saslMechanism").val() !== "none";
+                $("#node-config-input-saslUsername, #node-config-input-saslPassword").closest(".form-row").toggle(sasl);
+                var tls = $("#node-config-input-useTls").is(":checked");
+                ["tlsCaPath", "tlsCa", "tlsCertPath", "tlsCert", "tlsKeyPath", "tlsKey", "tlsKeyPassphrase", "tlsRejectUnauthorized"].forEach(function (f) { $("#node-config-input-" + f).closest(".form-row").toggle(tls); });
+            }
+            $("#node-config-input-saslMechanism, #node-config-input-useTls").on("change", sync);
+            $("#node-config-input-tlsRejectUnauthorized").on("change", function () {
+                if (!$(this).is(":checked")) RED.notify(node._("broker.errors.insecure"), "warning");
+            });
+            sync();
+        }
+        });
+})();
+</script>
+
+<script type="text/html" data-template-name="redkern-kafka-broker">
+    <div class="form-row"><ul style="min-width: 500px; margin-bottom: 20px;" id="redkern-kafka-broker-tabs"></ul></div>
+    <div id="redkern-kafka-broker-tabs-content">
+    <div id="redkern-kafka-broker-tab-general" style="display: none;">
+    <div class="form-row"><label for="node-config-input-name"><i class="fa fa-tag"></i> <span data-i18n="broker.label.name"></span></label><input type="text" id="node-config-input-name" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-config-input-brokers"><i class="fa fa-server"></i> <span data-i18n="broker.label.brokers"></span></label><input type="text" id="node-config-input-brokers" style="width: 70%;" data-i18n="[placeholder]broker.placeholder.brokers"></div>
+    <div class="form-row"><label for="node-config-input-saslMechanism"><i class="fa fa-lock"></i> <span data-i18n="broker.label.saslMechanism"></span></label><select id="node-config-input-saslMechanism" style="width: 70%;"><option value="none" data-i18n="broker.option.saslMechanism.none"></option><option value="PLAIN" data-i18n="broker.option.saslMechanism.PLAIN"></option><option value="SCRAM-SHA-256" data-i18n="broker.option.saslMechanism.SCRAM-SHA-256"></option><option value="SCRAM-SHA-512" data-i18n="broker.option.saslMechanism.SCRAM-SHA-512"></option></select></div>
+    <div class="form-row"><label for="node-config-input-saslUsername"><i class="fa fa-user"></i> <span data-i18n="broker.label.saslUsername"></span></label><input type="text" id="node-config-input-saslUsername" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-config-input-saslPassword"><i class="fa fa-key"></i> <span data-i18n="broker.label.saslPassword"></span></label><input type="password" id="node-config-input-saslPassword" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-config-input-useTls"><i class="fa fa-shield"></i> <span data-i18n="broker.label.useTls"></span></label><input type="checkbox" id="node-config-input-useTls" style="display: inline-block; width: auto; vertical-align: top;"></div>
+    <div class="form-row"><label for="node-config-input-tlsCaPath"><i class="fa fa-file-o"></i> <span data-i18n="broker.label.tlsCaPath"></span></label><input type="text" id="node-config-input-tlsCaPath" style="width: 70%;" data-i18n="[placeholder]broker.placeholder.tlsCaPath"></div>
+    <div class="form-row"><label for="node-config-input-tlsCa"><i class="fa fa-file-text-o"></i> <span data-i18n="broker.label.tlsCa"></span></label><input type="password" id="node-config-input-tlsCa" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-config-input-tlsCertPath"><i class="fa fa-file-o"></i> <span data-i18n="broker.label.tlsCertPath"></span></label><input type="text" id="node-config-input-tlsCertPath" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-config-input-tlsCert"><i class="fa fa-file-text-o"></i> <span data-i18n="broker.label.tlsCert"></span></label><input type="password" id="node-config-input-tlsCert" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-config-input-tlsKeyPath"><i class="fa fa-file-o"></i> <span data-i18n="broker.label.tlsKeyPath"></span></label><input type="text" id="node-config-input-tlsKeyPath" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-config-input-tlsKey"><i class="fa fa-file-text-o"></i> <span data-i18n="broker.label.tlsKey"></span></label><input type="password" id="node-config-input-tlsKey" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-config-input-tlsKeyPassphrase"><i class="fa fa-key"></i> <span data-i18n="broker.label.tlsKeyPassphrase"></span></label><input type="password" id="node-config-input-tlsKeyPassphrase" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-config-input-tlsRejectUnauthorized"><i class="fa fa-check-square-o"></i> <span data-i18n="broker.label.tlsRejectUnauthorized"></span></label><input type="checkbox" id="node-config-input-tlsRejectUnauthorized" style="display: inline-block; width: auto; vertical-align: top;"></div>
+    </div>
+    <div id="redkern-kafka-broker-tab-reliability" style="display: none;">
+    <div class="form-row"><label for="node-config-input-acks"><i class="fa fa-check"></i> <span data-i18n="broker.label.acks"></span></label><select id="node-config-input-acks" style="width: 70%;"><option value="all" data-i18n="broker.option.acks.all"></option><option value="1" data-i18n="broker.option.acks.1"></option><option value="0" data-i18n="broker.option.acks.0"></option></select></div>
+    <div class="form-row"><label for="node-config-input-idempotent"><i class="fa fa-repeat"></i> <span data-i18n="broker.label.idempotent"></span></label><input type="checkbox" id="node-config-input-idempotent" style="display: inline-block; width: auto; vertical-align: top;"></div>
+    <div class="form-row"><label for="node-config-input-sessionTimeoutMs"><i class="fa fa-clock-o"></i> <span data-i18n="broker.label.sessionTimeoutMs"></span></label><input type="text" id="node-config-input-sessionTimeoutMs" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-config-input-connectionTimeoutMs"><i class="fa fa-clock-o"></i> <span data-i18n="broker.label.connectionTimeoutMs"></span></label><input type="text" id="node-config-input-connectionTimeoutMs" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-config-input-requestTimeoutMs"><i class="fa fa-clock-o"></i> <span data-i18n="broker.label.requestTimeoutMs"></span></label><input type="text" id="node-config-input-requestTimeoutMs" style="width: 70%;"></div>
+    </div>
+    <div id="redkern-kafka-broker-tab-advanced" style="display: none;">
+    <div class="form-row"><label for="node-config-input-compression"><i class="fa fa-compress"></i> <span data-i18n="broker.label.compression"></span></label><select id="node-config-input-compression" style="width: 70%;"><option value="none" data-i18n="broker.option.compression.none"></option><option value="gzip" data-i18n="broker.option.compression.gzip"></option><option value="snappy" data-i18n="broker.option.compression.snappy"></option><option value="lz4" data-i18n="broker.option.compression.lz4"></option></select></div>
+    <div class="form-row"><label for="node-config-input-lingerMs"><i class="fa fa-hourglass-half"></i> <span data-i18n="broker.label.lingerMs"></span></label><input type="text" id="node-config-input-lingerMs" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-config-input-fetchMaxBytes"><i class="fa fa-database"></i> <span data-i18n="broker.label.fetchMaxBytes"></span></label><input type="text" id="node-config-input-fetchMaxBytes" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-config-input-messageMaxBytes"><i class="fa fa-database"></i> <span data-i18n="broker.label.messageMaxBytes"></span></label><input type="text" id="node-config-input-messageMaxBytes" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-config-input-statisticsIntervalMs"><i class="fa fa-bar-chart"></i> <span data-i18n="broker.label.statisticsIntervalMs"></span></label><input type="text" id="node-config-input-statisticsIntervalMs" style="width: 70%;"></div>
+    </div>
+    </div>
+    <div class="form-tips" data-i18n="broker.tips.env"></div>
+</script>

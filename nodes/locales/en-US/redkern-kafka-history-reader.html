@@ -1,0 +1,16 @@
+<script type="text/html" data-help-name="redkern-kafka-history-reader">
+<p>Reads a range of a topic by offset or time, without joining a consumer group or committing.</p>
+<h3>Inputs</h3>
+<dl class="message-properties">
+<dt class="optional">payload <span class="property-type">object</span></dt><dd>overrides of <code>topic</code>, <code>partitions</code>, <code>fromOffset</code>, <code>toOffset</code>, <code>fromTime</code>, <code>toTime</code>, <code>last</code> and <code>limit</code>.</dd>
+</dl>
+<h3>Outputs</h3>
+<dl class="message-properties">
+<dt>payload <span class="property-type">array</span></dt><dd>records with <code>topic</code>, <code>partition</code>, <code>offset</code>, <code>timestamp</code>, <code>key</code>, <code>value</code> and <code>headers</code>; a record that failed to decode has <code>error</code> and the raw value.</dd>
+<dt>redkern.kafka <span class="property-type">object</span></dt><dd><code>topic</code>, <code>count</code>, <code>truncated</code> and the resolved <code>ranges</code>.</dd>
+</dl>
+<h3>Details</h3>
+<p>Without bounds the read covers each partition from its low watermark to the high watermark seen when the read starts. Last N reads the newest N records per partition. Times are ISO strings or milliseconds since epoch.</p>
+<h3>References</h3>
+<ul><li><a href="https://github.com/redkern/node-red-kafka#history-reader">README: history reader</a></li></ul>
+</script>

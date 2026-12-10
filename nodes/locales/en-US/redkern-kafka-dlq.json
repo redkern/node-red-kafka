@@ -1,0 +1,22 @@
+{
+  "dlq": {
+    "paletteLabel": "dlq",
+    "label": {
+      "name": "Name"
+    },
+    "placeholder": {},
+    "option": {},
+    "tabs": {
+      "general": "General",
+      "reliability": "Reliability",
+      "advanced": "Advanced"
+    },
+    "ports": {
+      "consumed": "consumed message"
+    },
+    "tips": {
+      "manual": "Works with a consumer in manual ACK mode that has a DLQ topic."
+    },
+    "errors": {}
+  }
+}

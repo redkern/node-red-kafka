@@ -1,0 +1,74 @@
+# PrometheusRule for @redkern/node-red-kafka (KFK-MET-5). Thresholds are starting points; tune per group.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: redkern-kafka
+  labels:
+    app.kubernetes.io/part-of: redkern
+spec:
+  groups:
+    - name: redkern-kafka
+      rules:
+        - alert: RedkernKafkaLagGrowing
+          expr: sum by (group, topic) (deriv(redkern_kafka_consumer_lag[15m])) > 0 and sum by (group, topic) (redkern_kafka_consumer_lag) > 1000
+          for: 15m
+          labels: { severity: warning }
+          annotations:
+            summary: "Consumer group {{ $labels.group }} falls behind on {{ $labels.topic }}"
+            description: "Lag has grown for 15 minutes. Check consumer throughput, maxInFlight and downstream latency."
+        - alert: RedkernKafkaAckTimeoutPause
+          expr: max by (group) (redkern_kafka_paused{reason="ack_timeout"}) == 1
+          for: 1m
+          labels: { severity: critical }
+          annotations:
+            summary: "Consumer group {{ $labels.group }} is paused by an ACK timeout"
+            description: "A record got no ACK within ackTimeoutMs and its partition is paused (onAckTimeout=block). Find the flow path that loses messages."
+        - alert: RedkernKafkaFrequentRebalances
+          expr: sum by (group) (increase(redkern_kafka_rebalances_total[15m])) > 10
+          for: 5m
+          labels: { severity: warning }
+          annotations:
+            summary: "Consumer group {{ $labels.group }} rebalances often"
+            description: "More than 10 assignment changes in 15 minutes: pods restarting, HPA flapping or session timeouts."
+        - alert: RedkernKafkaSerializeErrors
+          expr: sum by (topic) (rate(redkern_kafka_serialize_errors_total[5m])) > 0
+          for: 10m
+          labels: { severity: warning }
+          annotations:
+            summary: "Payloads for {{ $labels.topic }} do not match the schema"
+            description: "Producers reject payloads with KAFKA_SERIALIZE_ERROR. Check the flow that builds msg.payload."
+        - alert: RedkernKafkaDeserializeErrors
+          expr: sum by (topic) (rate(redkern_kafka_deserialize_errors_total[5m])) > 0
+          for: 10m
+          labels: { severity: warning }
+          annotations:
+            summary: "Records on {{ $labels.topic }} cannot be decoded"
+            description: "Consumers route undecodable records to the error output or the DLQ. Check the producer of this topic and the schema in Schema Registry."
+        - alert: RedkernKafkaProduceErrors
+          expr: sum by (topic, code) (rate(redkern_kafka_produce_errors_total[5m])) > 0
+          for: 5m
+          labels: { severity: critical }
+          annotations:
+            summary: "Records to {{ $labels.topic }} fail to produce ({{ $labels.code }})"
+            description: "The broker rejects records or is unreachable. KAFKA_FATAL means the shared producer was replaced; repeated FATAL points at broker-side idempotence or ACL problems."
+        - alert: RedkernKafkaProducerQueueRejections
+          expr: sum by (node) (rate(redkern_kafka_producer_queue_rejections_total[5m])) > 0
+          for: 1m
+          labels: { severity: critical }
+          annotations:
+            summary: "Producer {{ $labels.node }} is rejecting inputs because its queue is full"
+            description: "The producer cannot keep up with the offered rate. Handle the INPUT_QUEUE_FULL path and reduce input rate or increase available capacity."
+        - alert: RedkernKafkaMaxInFlightPause
+          expr: max by (group) (redkern_kafka_paused{reason="max_in_flight"}) == 1
+          for: 4m
+          labels: { severity: warning }
+          annotations:
+            summary: "Consumer group {{ $labels.group }} waits for ACKs (maxInFlight reached)"
+            description: "The flow acknowledges slower than it receives. If no partition of the member fetches for max.poll.interval.ms (2 x 300 s by default) the member leaves the group and in-flight records are redelivered."
+        - alert: RedkernKafkaDlqWrites
+          expr: sum by (topic, reason) (increase(redkern_kafka_dlq_written_total[15m])) > 0
+          for: 0m
+          labels: { severity: warning }
+          annotations:
+            summary: "Records went to dead-letter topic {{ $labels.topic }} ({{ $labels.reason }})"
+            description: "Inspect the DLQ with the history reader and redrive after the cause is fixed."

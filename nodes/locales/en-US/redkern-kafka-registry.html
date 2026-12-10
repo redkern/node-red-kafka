@@ -1,0 +1,9 @@
+<script type="text/html" data-help-name="redkern-kafka-registry">
+<p>Confluent Schema Registry used for Avro and Protobuf serialization.</p>
+<h3>Details</h3>
+<p>One registry node creates one HTTP client and one schema cache, shared by every producer and consumer that uses it. Requests to the registry depend on the number of subjects and versions, not on the number of messages.</p>
+<p>Producers using version <code>latest</code> refresh it in the background after Refresh latest; until a refresh succeeds the cached version stays in use. If the registry is unreachable, cached schemas keep working.</p>
+<p>The URL accepts <code>${VAR}</code>. The password is stored as a credential.</p>
+<h3>References</h3>
+<ul><li><a href="https://github.com/redkern/node-red-kafka/blob/main/docs/protobuf.md">Protobuf and Schema Registry</a></li></ul>
+</script>

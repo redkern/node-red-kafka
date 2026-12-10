@@ -1,0 +1,37 @@
+{
+  "redrive": {
+    "paletteLabel": "redrive",
+    "label": {
+      "name": "Name",
+      "broker": "Broker",
+      "dlqTopic": "DLQ topic",
+      "target": "Target topic",
+      "reason": "Reason",
+      "ratePerSec": "Rate (msg/s)",
+      "maxRedrives": "Max redrives",
+      "limit": "Max records"
+    },
+    "placeholder": {
+      "target": "source topic"
+    },
+    "option": {
+      "reason": {
+        "": "any",
+        "ack-timeout": "ack-timeout",
+        "deserialize": "deserialize",
+        "flow": "flow"
+      }
+    },
+    "tabs": {
+      "general": "General",
+      "reliability": "Reliability",
+      "advanced": "Advanced"
+    },
+    "ports": {
+      "trigger": "trigger",
+      "summary": "summary"
+    },
+    "tips": {},
+    "errors": {}
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "consumer": {
+    "paletteLabel": "consumer",
+    "label": {
+      "name": "Name",
+      "broker": "Broker",
+      "groupId": "Group ID",
+      "subscription": "Subscribe to",
+      "topics": "Topics",
+      "topicPattern": "Topic regex",
+      "valueFormat": "Value",
+      "registry": "Registry",
+      "keyFormat": "Key",
+      "fromBeginning": "From beginning",
+      "ackMode": "ACK mode",
+      "maxInFlight": "Max in flight",
+      "commitIntervalMs": "Commit every (ms)",
+      "ackTimeoutMs": "ACK timeout (ms)",
+      "onAckTimeout": "On ACK timeout",
+      "deserializeErrors": "Bad records to",
+      "dlqTopic": "DLQ topic",
+      "groupIdPrefix": "Group prefix",
+      "registryRetryMs": "Registry retry (ms)",
+      "protoKeepCase": "Keep proto field names",
+      "legacyMsgFields": "Legacy msg fields"
+    },
+    "placeholder": {
+      "topics": "orders,payments",
+      "topicPattern": "^events\\..*"
+    },
+    "option": {
+      "subscription": {
+        "topics": "topic list",
+        "pattern": "regex"
+      },
+      "valueFormat": {
+        "json": "JSON",
+        "string": "string",
+        "buffer": "Buffer",
+        "auto": "JSON, else string",
+        "registry": "Schema Registry (Avro, Protobuf)"
+      },
+      "keyFormat": {
+        "string": "string",
+        "buffer": "Buffer"
+      },
+      "ackMode": {
+        "manual": "manual (at-least-once)",
+        "auto": "auto (at-most-once)"
+      },
+      "onAckTimeout": {
+        "block": "pause and alert",
+        "dlq": "dead-letter topic"
+      },
+      "deserializeErrors": {
+        "output": "second output",
+        "dlq": "dead-letter topic"
+      }
+    },
+    "tabs": {
+      "general": "General",
+      "reliability": "Reliability",
+      "advanced": "Advanced"
+    },
+    "ports": {
+      "messages": "messages",
+      "deserializeErrors": "deserialization errors"
+    },
+    "tips": {
+      "fromBeginning": "Applies only to a new group without committed offsets.",
+      "ackMode": "auto commits before the flow finishes: at-most-once. manual commits after redkern-kafka-ack: at-least-once, make downstream processing idempotent.",
+      "groupIdPrefix": "Set this only when continuing an existing group under its previous group ID.",
+      "ackNode": "In manual mode wire every successful path to a redkern-kafka-ack node."
+    },
+    "errors": {}
+  }
+}

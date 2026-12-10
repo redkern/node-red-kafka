@@ -1,0 +1,10 @@
+<script type="text/html" data-help-name="redkern-kafka-broker">
+<p>Connection to a Kafka cluster shared by consumers, producers and the other Kafka nodes.</p>
+<h3>Details</h3>
+<p>Brokers are a comma-separated list of <code>host:port</code> entries. Infrastructure fields accept <code>${VAR}</code>, so the value comes from the environment while the flow in Git shows where it comes from.</p>
+<p>SASL supports PLAIN, SCRAM-SHA-256 and SCRAM-SHA-512. Passwords, the TLS key passphrase and PEM contents are stored only as Node-RED credentials and never appear in the flow export. TLS files can also be given as paths inside the container.</p>
+<p>The Reliability tab sets the shared producer (acks, idempotence) and consumer session timeout. The Advanced tab bounds KafkaJS fetch size and per-partition message size.</p>
+<p>The client ID is <code>redkern-kafka-&lt;pod name&gt;</code>, so broker metrics and logs show which pod a connection belongs to.</p>
+<h3>References</h3>
+<ul><li><a href="https://github.com/redkern/node-red-kafka#broker">README: broker</a></li></ul>
+</script>

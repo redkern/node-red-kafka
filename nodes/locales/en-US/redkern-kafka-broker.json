@@ -1,0 +1,66 @@
+{
+  "broker": {
+    "paletteLabel": "kafka broker",
+    "label": {
+      "name": "Name",
+      "brokers": "Brokers",
+      "saslMechanism": "SASL",
+      "saslUsername": "Username",
+      "saslPassword": "Password",
+      "useTls": "Use TLS",
+      "tlsCaPath": "CA file",
+      "tlsCa": "CA (PEM)",
+      "tlsCertPath": "Cert file",
+      "tlsCert": "Cert (PEM)",
+      "tlsKeyPath": "Key file",
+      "tlsKey": "Key (PEM)",
+      "tlsKeyPassphrase": "Key passphrase",
+      "tlsRejectUnauthorized": "Verify certificates",
+      "acks": "Producer acks",
+      "idempotent": "Idempotent producer",
+      "sessionTimeoutMs": "Session timeout (ms)",
+      "connectionTimeoutMs": "Connect timeout (ms)",
+      "requestTimeoutMs": "Request timeout (ms)",
+      "compression": "Compression",
+      "lingerMs": "Linger (ms)",
+      "fetchMaxBytes": "Max fetch (bytes)",
+      "messageMaxBytes": "Message max (bytes)",
+      "statisticsIntervalMs": "Statistics (ms)"
+    },
+    "placeholder": {
+      "brokers": "host1:9092,host2:9092 or ${KAFKA_BROKERS}",
+      "tlsCaPath": "/etc/kafka/ca.pem"
+    },
+    "option": {
+      "saslMechanism": {
+        "none": "none",
+        "PLAIN": "PLAIN",
+        "SCRAM-SHA-256": "SCRAM-SHA-256",
+        "SCRAM-SHA-512": "SCRAM-SHA-512"
+      },
+      "acks": {
+        "all": "all replicas",
+        "1": "leader",
+        "0": "none (fire and forget)"
+      },
+      "compression": {
+        "none": "none",
+        "gzip": "gzip",
+        "snappy": "snappy",
+        "lz4": "lz4"
+      }
+    },
+    "tabs": {
+      "general": "General",
+      "reliability": "Reliability",
+      "advanced": "Advanced"
+    },
+    "ports": {},
+    "tips": {
+      "env": "Infrastructure fields accept ${VAR} to take the value from the environment."
+    },
+    "errors": {
+      "insecure": "Certificate verification is off. Use this only for tests: the connection can be intercepted."
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "ack": {
+    "paletteLabel": "ack",
+    "label": {
+      "name": "Name"
+    },
+    "placeholder": {},
+    "option": {},
+    "tabs": {
+      "general": "General",
+      "reliability": "Reliability",
+      "advanced": "Advanced"
+    },
+    "ports": {
+      "consumed": "consumed message"
+    },
+    "tips": {
+      "what": "Marks the consumed record as processed. Commits are batched by the consumer."
+    },
+    "errors": {}
+  }
+}

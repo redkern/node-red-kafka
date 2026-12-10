@@ -1,0 +1,85 @@
+# CI for @redkern/node-red-kafka. Switch to kit's reusable palette workflow (pinned by SHA, kit standard
+# section 8, rule 6) once it is published; until then the same checks run here.
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+        node-red: ["4.1", "5"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save node-red@${{ matrix.node-red }}
+      - run: npm test
+      - run: npm run check:editor
+      - run: npm run check:pack
+      - run: npm run verify:requirements
+      - run: python3 scripts/gen/editor.py && git diff --exit-code nodes/
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run validate
+  image:
+    # KFK-ARCH-4: the KafkaJS runtime installs without a native Kafka addon in the target image.
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm pack
+      - run: |
+          docker run --rm --user 0 --entrypoint sh -v "$PWD":/pkg nodered/node-red:5.0 -c \
+            'set -- /pkg/redkern-node-red-kafka-*.tgz; sh /pkg/scripts/check-prebuilt-image.sh "$@"'
+  integration:
+    # Acceptance criteria (spec section 10) against a librdkafka mock cluster and real Node-RED runtimes.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:integration
+  real-broker:
+    # SASL SCRAM-SHA-512 + TLS and time ranges on a real cluster.
+    # Runs when the repository has the REDKERN_IT_* secrets (a staging cluster).
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push'
+    env:
+      REDKERN_IT_BROKERS: ${{ secrets.REDKERN_IT_BROKERS }}
+      REDKERN_IT_SASL_USERNAME: ${{ secrets.REDKERN_IT_SASL_USERNAME }}
+      REDKERN_IT_SASL_PASSWORD: ${{ secrets.REDKERN_IT_SASL_PASSWORD }}
+      REDKERN_IT_TLS: '1'
+      REDKERN_IT_TOPIC: redkern-it
+    steps:
+      - uses: actions/checkout@v4
+        if: env.REDKERN_IT_BROKERS != ''
+      - uses: actions/setup-node@v4
+        if: env.REDKERN_IT_BROKERS != ''
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        if: env.REDKERN_IT_BROKERS != ''
+      - run: node --test test/integration/real-broker.test.js
+        if: env.REDKERN_IT_BROKERS != ''

@@ -1,0 +1,27 @@
+{
+  "registry": {
+    "paletteLabel": "registry",
+    "label": {
+      "name": "Name",
+      "url": "URL",
+      "username": "Username",
+      "password": "Password",
+      "timeoutMs": "Timeout (ms)",
+      "schemaRefreshMs": "Refresh latest (ms)"
+    },
+    "placeholder": {
+      "url": "https://registry:8081 or ${SCHEMA_REGISTRY_URL}"
+    },
+    "option": {},
+    "tabs": {
+      "general": "General",
+      "reliability": "Reliability",
+      "advanced": "Advanced"
+    },
+    "ports": {},
+    "tips": {
+      "env": "Infrastructure fields accept ${VAR} to take the value from the environment."
+    },
+    "errors": {}
+  }
+}

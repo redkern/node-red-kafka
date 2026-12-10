@@ -1,0 +1,88 @@
+# Release for @redkern/node-red-kafka. Push a tag vX.Y.Z[-pre.N] that equals package.json "version".
+# Pre-releases go to a GitHub Release only. Stable releases use npm Trusted Publishing with
+# provenance and the protected "npm" environment.
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Verify release identity and publication status
+        run: node scripts/check-release-identity.js
+      - run: npm ci
+      - name: Verify KafkaJS-only runtime
+        run: node scripts/check-release-client.js
+      - run: npm audit --omit=dev --audit-level=high
+      - name: Require staging broker qualification
+        env:
+          REDKERN_IT_BROKERS: ${{ secrets.REDKERN_IT_BROKERS }}
+          REDKERN_IT_SASL_USERNAME: ${{ secrets.REDKERN_IT_SASL_USERNAME }}
+          REDKERN_IT_SASL_PASSWORD: ${{ secrets.REDKERN_IT_SASL_PASSWORD }}
+          REDKERN_IT_SASL_MECHANISM: SCRAM-SHA-512
+          REDKERN_IT_TLS: '1'
+          REDKERN_IT_TOPIC: ${{ vars.REDKERN_IT_TOPIC }}
+        run: npm run check:release-broker
+      - run: npm test
+      - run: npm run check:editor
+      - run: npm run check:pack
+      - run: npm run verify:requirements
+      - run: npm run test:integration
+      - run: npm run validate
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: write   # GitHub Release
+      id-token: write   # npm provenance
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - run: npm install --global npm@11.15.0
+      - run: npm ci --ignore-scripts
+      - run: npm pack
+      - name: Smoke install the packed tarball
+        run: |
+          mkdir -p "$RUNNER_TEMP/kafka-smoke"
+          cd "$RUNNER_TEMP/kafka-smoke"
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund "$GITHUB_WORKSPACE"/redkern-node-red-kafka-*.tgz
+          npm audit --omit=dev --audit-level=high
+          node - <<'NODE'
+          const { createRequire } = require('node:module');
+          const pkgPath = require.resolve('@redkern/node-red-kafka/package.json');
+          const palette = require(pkgPath);
+          if (palette.dependencies['@confluentinc/kafka-javascript']) throw new Error('Native Kafka client is a runtime dependency');
+          require('@redkern/node-red-kafka/testing');
+          const fromPalette = createRequire(pkgPath);
+          if (typeof fromPalette('kafkajs').Kafka !== 'function') throw new Error('KafkaJS failed to load');
+          NODE
+      - name: Release notes from CHANGELOG
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          awk -v v="${version}" '/^## / && on {exit} $1 == "##" && $2 == v {on=1; next} on' CHANGELOG.md > release-notes.md
+      - name: Publish stable release with Trusted Publishing
+        if: ${{ !contains(github.ref_name, '-') }}
+        run: env -u NODE_AUTH_TOKEN npm publish redkern-node-red-kafka-*.tgz --provenance --access public --tag latest
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=""
+          case "${GITHUB_REF_NAME}" in *-*) flags="--prerelease" ;; esac
+          gh release create "${GITHUB_REF_NAME}" redkern-node-red-kafka-*.tgz --title "${GITHUB_REF_NAME}" --notes-file release-notes.md ${flags}

@@ -1,0 +1,29 @@
+<script type="text/javascript">
+(function () {
+    "use strict";
+    RED.nodes.registerType("redkern-kafka-ack", {
+            category: "redkern kafka",
+            color: "#C3C7EC",
+            defaults: {
+                name: { value: "" }
+            },
+            inputs: 1,
+            outputs: 0,
+            icon: "redkern-kafka-ack.svg",
+            paletteLabel: function () { return this._("ack.paletteLabel"); },
+            label: function () { return this.name || this._("ack.paletteLabel"); },
+            labelStyle: function () { return this.name ? "node_label" : "node_label_italic"; },
+            inputLabels: function () { return this._("ack.ports.consumed"); },
+            align: "right",
+            oneditprepare: function () {
+            var node = this;
+            
+        }
+        });
+})();
+</script>
+
+<script type="text/html" data-template-name="redkern-kafka-ack">
+    <div class="form-row"><label for="node-input-name"><i class="fa fa-tag"></i> <span data-i18n="ack.label.name"></span></label><input type="text" id="node-input-name" style="width: 70%;"></div>
+    <div class="form-tips" data-i18n="ack.tips.what"></div>
+</script>

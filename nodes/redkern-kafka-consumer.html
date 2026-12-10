@@ -1,0 +1,90 @@
+<script type="text/javascript">
+(function () {
+    "use strict";
+    RED.nodes.registerType("redkern-kafka-consumer", {
+            category: "redkern kafka",
+            color: "#C3C7EC",
+            defaults: {
+                name: { value: "" },
+                broker: { value: "", type: "redkern-kafka-broker", required: true },
+                groupId: { value: "", required: true },
+                subscription: { value: "topics", validate: function (v) { return ["topics", "pattern"].indexOf(v) !== -1; } },
+                topics: { value: "" },
+                topicPattern: { value: "" },
+                valueFormat: { value: "json", validate: function (v) { return ["json", "string", "buffer", "auto", "registry"].indexOf(v) !== -1; } },
+                registry: { value: "", type: "redkern-kafka-registry", required: false },
+                keyFormat: { value: "string", validate: function (v) { return ["string", "buffer"].indexOf(v) !== -1; } },
+                fromBeginning: { value: false },
+                ackMode: { value: "manual", validate: function (v) { return ["manual", "auto"].indexOf(v) !== -1; } },
+                maxInFlight: { value: 1000, validate: RED.validators.number() },
+                commitIntervalMs: { value: 1000, validate: RED.validators.number() },
+                ackTimeoutMs: { value: 300000, validate: RED.validators.number() },
+                onAckTimeout: { value: "block", validate: function (v) { return ["block", "dlq"].indexOf(v) !== -1; } },
+                deserializeErrors: { value: "output", validate: function (v) { return ["output", "dlq"].indexOf(v) !== -1; } },
+                dlqTopic: { value: "" },
+                groupIdPrefix: { value: "" },
+                registryRetryMs: { value: 30000, validate: RED.validators.number() },
+                protoKeepCase: { value: true },
+                legacyMsgFields: { value: false }
+            },
+            inputs: 0,
+            outputs: 2,
+            icon: "redkern-kafka-consumer.svg",
+            paletteLabel: function () { return this._("consumer.paletteLabel"); },
+            label: function () { return this.name || this.topics || this.topicPattern || this._("consumer.paletteLabel"); },
+            labelStyle: function () { return this.name ? "node_label" : "node_label_italic"; },
+            outputLabels: function (index) { return [this._("consumer.ports.messages"), this._("consumer.ports.deserializeErrors")][index]; },
+            oneditprepare: function () {
+            var node = this;
+            var tabs = RED.tabs.create({ id: "redkern-kafka-consumer-tabs", onchange: function (tab) { $("#redkern-kafka-consumer-tabs-content").children().hide(); $("#" + tab.id).show(); } });
+            ["general", "reliability", "advanced"].forEach(function (name) { tabs.addTab({ id: "redkern-kafka-consumer-tab-" + name, label: node._("consumer.tabs." + name) }); });
+            tabs.activateTab("redkern-kafka-consumer-tab-general");
+            function sync() {
+                var pattern = $("#node-input-subscription").val() === "pattern";
+                $("#node-input-topics").closest(".form-row").toggle(!pattern);
+                $("#node-input-topicPattern").closest(".form-row").toggle(pattern);
+                $("#node-input-registry").closest(".form-row").toggle($("#node-input-valueFormat").val() === "registry");
+                $("#node-input-protoKeepCase").closest(".form-row").toggle($("#node-input-valueFormat").val() === "registry");
+                var manual = $("#node-input-ackMode").val() === "manual";
+                ["maxInFlight", "commitIntervalMs", "ackTimeoutMs", "onAckTimeout"].forEach(function (f) { $("#node-input-" + f).closest(".form-row").toggle(manual); });
+            }
+            $("#node-input-subscription, #node-input-valueFormat, #node-input-ackMode").on("change", sync);
+            sync();
+        }
+        });
+})();
+</script>
+
+<script type="text/html" data-template-name="redkern-kafka-consumer">
+    <div class="form-row"><ul style="min-width: 500px; margin-bottom: 20px;" id="redkern-kafka-consumer-tabs"></ul></div>
+    <div id="redkern-kafka-consumer-tabs-content">
+    <div id="redkern-kafka-consumer-tab-general" style="display: none;">
+    <div class="form-row"><label for="node-input-name"><i class="fa fa-tag"></i> <span data-i18n="consumer.label.name"></span></label><input type="text" id="node-input-name" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-input-broker"><i class="fa fa-server"></i> <span data-i18n="consumer.label.broker"></span></label><input type="text" id="node-input-broker" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-input-groupId"><i class="fa fa-users"></i> <span data-i18n="consumer.label.groupId"></span></label><input type="text" id="node-input-groupId" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-input-subscription"><i class="fa fa-list"></i> <span data-i18n="consumer.label.subscription"></span></label><select id="node-input-subscription" style="width: 70%;"><option value="topics" data-i18n="consumer.option.subscription.topics"></option><option value="pattern" data-i18n="consumer.option.subscription.pattern"></option></select></div>
+    <div class="form-row"><label for="node-input-topics"><i class="fa fa-tasks"></i> <span data-i18n="consumer.label.topics"></span></label><input type="text" id="node-input-topics" style="width: 70%;" data-i18n="[placeholder]consumer.placeholder.topics"></div>
+    <div class="form-row"><label for="node-input-topicPattern"><i class="fa fa-asterisk"></i> <span data-i18n="consumer.label.topicPattern"></span></label><input type="text" id="node-input-topicPattern" style="width: 70%;" data-i18n="[placeholder]consumer.placeholder.topicPattern"></div>
+    <div class="form-row"><label for="node-input-valueFormat"><i class="fa fa-file-code-o"></i> <span data-i18n="consumer.label.valueFormat"></span></label><select id="node-input-valueFormat" style="width: 70%;"><option value="json" data-i18n="consumer.option.valueFormat.json"></option><option value="string" data-i18n="consumer.option.valueFormat.string"></option><option value="buffer" data-i18n="consumer.option.valueFormat.buffer"></option><option value="auto" data-i18n="consumer.option.valueFormat.auto"></option><option value="registry" data-i18n="consumer.option.valueFormat.registry"></option></select></div>
+    <div class="form-row"><label for="node-input-registry"><i class="fa fa-book"></i> <span data-i18n="consumer.label.registry"></span></label><input type="text" id="node-input-registry" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-input-keyFormat"><i class="fa fa-key"></i> <span data-i18n="consumer.label.keyFormat"></span></label><select id="node-input-keyFormat" style="width: 70%;"><option value="string" data-i18n="consumer.option.keyFormat.string"></option><option value="buffer" data-i18n="consumer.option.keyFormat.buffer"></option></select></div>
+    <div class="form-row"><label for="node-input-fromBeginning"><i class="fa fa-fast-backward"></i> <span data-i18n="consumer.label.fromBeginning"></span></label><input type="checkbox" id="node-input-fromBeginning" style="display: inline-block; width: auto; vertical-align: top;"></div><div class="form-tips" data-i18n="consumer.tips.fromBeginning"></div>
+    </div>
+    <div id="redkern-kafka-consumer-tab-reliability" style="display: none;">
+    <div class="form-row"><label for="node-input-ackMode"><i class="fa fa-check-circle"></i> <span data-i18n="consumer.label.ackMode"></span></label><select id="node-input-ackMode" style="width: 70%;"><option value="manual" data-i18n="consumer.option.ackMode.manual"></option><option value="auto" data-i18n="consumer.option.ackMode.auto"></option></select></div><div class="form-tips" data-i18n="consumer.tips.ackMode"></div>
+    <div class="form-row"><label for="node-input-maxInFlight"><i class="fa fa-tachometer"></i> <span data-i18n="consumer.label.maxInFlight"></span></label><input type="text" id="node-input-maxInFlight" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-input-commitIntervalMs"><i class="fa fa-clock-o"></i> <span data-i18n="consumer.label.commitIntervalMs"></span></label><input type="text" id="node-input-commitIntervalMs" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-input-ackTimeoutMs"><i class="fa fa-hourglass-end"></i> <span data-i18n="consumer.label.ackTimeoutMs"></span></label><input type="text" id="node-input-ackTimeoutMs" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-input-onAckTimeout"><i class="fa fa-exclamation-triangle"></i> <span data-i18n="consumer.label.onAckTimeout"></span></label><select id="node-input-onAckTimeout" style="width: 70%;"><option value="block" data-i18n="consumer.option.onAckTimeout.block"></option><option value="dlq" data-i18n="consumer.option.onAckTimeout.dlq"></option></select></div>
+    <div class="form-row"><label for="node-input-deserializeErrors"><i class="fa fa-random"></i> <span data-i18n="consumer.label.deserializeErrors"></span></label><select id="node-input-deserializeErrors" style="width: 70%;"><option value="output" data-i18n="consumer.option.deserializeErrors.output"></option><option value="dlq" data-i18n="consumer.option.deserializeErrors.dlq"></option></select></div>
+    <div class="form-row"><label for="node-input-dlqTopic"><i class="fa fa-inbox"></i> <span data-i18n="consumer.label.dlqTopic"></span></label><input type="text" id="node-input-dlqTopic" style="width: 70%;"></div>
+    </div>
+    <div id="redkern-kafka-consumer-tab-advanced" style="display: none;">
+    <div class="form-row"><label for="node-input-groupIdPrefix"><i class="fa fa-font"></i> <span data-i18n="consumer.label.groupIdPrefix"></span></label><input type="text" id="node-input-groupIdPrefix" style="width: 70%;"></div><div class="form-tips" data-i18n="consumer.tips.groupIdPrefix"></div>
+    <div class="form-row"><label for="node-input-registryRetryMs"><i class="fa fa-refresh"></i> <span data-i18n="consumer.label.registryRetryMs"></span></label><input type="text" id="node-input-registryRetryMs" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-input-protoKeepCase"><i class="fa fa-text-height"></i> <span data-i18n="consumer.label.protoKeepCase"></span></label><input type="checkbox" id="node-input-protoKeepCase" style="display: inline-block; width: auto; vertical-align: top;"></div>
+    <div class="form-row"><label for="node-input-legacyMsgFields"><i class="fa fa-history"></i> <span data-i18n="consumer.label.legacyMsgFields"></span></label><input type="checkbox" id="node-input-legacyMsgFields" style="display: inline-block; width: auto; vertical-align: top;"></div>
+    </div>
+    </div>
+    <div class="form-tips" data-i18n="consumer.tips.ackNode"></div>
+</script>

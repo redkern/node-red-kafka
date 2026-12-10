@@ -1,0 +1,35 @@
+<script type="text/javascript">
+(function () {
+    "use strict";
+    RED.nodes.registerType("redkern-kafka-registry", {
+            category: "config",
+            color: "#C3C7EC",
+            defaults: {
+                name: { value: "" },
+                url: { value: "", required: true, validate: function (v) { return /^\s*\$\{[A-Za-z_][A-Za-z0-9_]*\}\s*$/.test(v) || /^https?:\/\/\S+$/.test(v); } },
+                username: { value: "" },
+                timeoutMs: { value: 5000, validate: RED.validators.number() },
+                schemaRefreshMs: { value: 300000, validate: RED.validators.number() }
+            },
+            credentials: {
+                password: { type: "password" }
+            },
+            paletteLabel: function () { return this._("registry.paletteLabel"); },
+            label: function () { return this.name || this.url || this._("registry.paletteLabel"); },
+            oneditprepare: function () {
+            var node = this;
+            
+        }
+        });
+})();
+</script>
+
+<script type="text/html" data-template-name="redkern-kafka-registry">
+    <div class="form-row"><label for="node-config-input-name"><i class="fa fa-tag"></i> <span data-i18n="registry.label.name"></span></label><input type="text" id="node-config-input-name" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-config-input-url"><i class="fa fa-globe"></i> <span data-i18n="registry.label.url"></span></label><input type="text" id="node-config-input-url" style="width: 70%;" data-i18n="[placeholder]registry.placeholder.url"></div>
+    <div class="form-row"><label for="node-config-input-username"><i class="fa fa-user"></i> <span data-i18n="registry.label.username"></span></label><input type="text" id="node-config-input-username" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-config-input-password"><i class="fa fa-key"></i> <span data-i18n="registry.label.password"></span></label><input type="password" id="node-config-input-password" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-config-input-timeoutMs"><i class="fa fa-clock-o"></i> <span data-i18n="registry.label.timeoutMs"></span></label><input type="text" id="node-config-input-timeoutMs" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-config-input-schemaRefreshMs"><i class="fa fa-refresh"></i> <span data-i18n="registry.label.schemaRefreshMs"></span></label><input type="text" id="node-config-input-schemaRefreshMs" style="width: 70%;"></div>
+    <div class="form-tips" data-i18n="registry.tips.env"></div>
+</script>

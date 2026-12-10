@@ -1,0 +1,13 @@
+<script type="text/html" data-help-name="redkern-kafka-ack">
+<p>Marks a consumed record as processed so its offset can be committed.</p>
+<h3>Inputs</h3>
+<dl class="message-properties">
+<dt>redkern.kafka <span class="property-type">object</span></dt><dd>the metadata a <code>redkern-kafka-consumer</code> attached to the message.</dd>
+</dl>
+<h3>Details</h3>
+<p>Put this node at the end of every successful path of a consumer in manual ACK mode. The consumer commits the offset after the last contiguous processed record, in batches.</p>
+<p>If the consumer is no longer running, for example after a redeploy, the message ends with <code>KAFKA_ACK_UNKNOWN_CONSUMER</code>. ACKs for partitions that moved to another pod are ignored and counted; those records are read again by their new owner.</p>
+<p>For a consumer in auto ACK mode the node does nothing.</p>
+<h3>References</h3>
+<ul><li><a href="https://github.com/redkern/node-red-kafka#manual-ack">README: manual ACK</a></li></ul>
+</script>

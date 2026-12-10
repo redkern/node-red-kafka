@@ -1,0 +1,31 @@
+<script type="text/html" data-help-name="redkern-kafka-producer">
+<p>Writes a record to a Kafka topic and completes once the broker confirms it.</p>
+<h3>Inputs</h3>
+<dl class="message-properties">
+<dt>payload <span class="property-type">object | string | Buffer | number | boolean</span></dt><dd>the value, serialized with the selected format.</dd>
+<dt class="optional">topic <span class="property-type">string</span></dt><dd>topic when the node has none.</dd>
+<dt class="optional">key <span class="property-type">string | Buffer | number | object</span></dt><dd>record key; objects are sent as JSON.</dd>
+<dt class="optional">partition <span class="property-type">number</span></dt><dd>explicit partition.</dd>
+<dt class="optional">headers <span class="property-type">object</span></dt><dd>record headers with string, Buffer, number or boolean values.</dd>
+</dl>
+<h3>Outputs</h3>
+<ol class="node-ports">
+<li>Sent
+<dl class="message-properties">
+<dt>redkern.kafka <span class="property-type">object</span></dt><dd><code>topic</code>, <code>partition</code> and <code>offset</code> of the written record.</dd>
+</dl>
+</li>
+<li>Error (only with Error output)
+<dl class="message-properties">
+<dt>error <span class="property-type">object</span></dt><dd><code>message</code>, <code>code</code> and <code>source</code>.</dd>
+</dl>
+</li>
+</ol>
+<h3>Details</h3>
+<p>Formats: JSON, string, raw (Buffer or string), Avro and Protobuf through Schema Registry, and Protobuf from a .proto in the node. The registry subject defaults to <code>&lt;topic&gt;-value</code>; schema IDs and parsed schemas are cached.</p>
+<p>A payload that does not match the schema ends with <code>KAFKA_SERIALIZE_ERROR</code> and the path of the field, without retries. Messages that arrive before the producer is connected wait up to 30 s, then end with <code>NODE_NOT_READY</code>.</p>
+<p>Concurrency is how many records wait for the broker at once; KafkaJS batches them. With Error output errors go to the last port instead of the log, which keeps a broker outage from flooding the log.</p>
+<p>Errors reach Catch nodes; the message completes after the broker acknowledgement, so Complete nodes see the real result.</p>
+<h3>References</h3>
+<ul><li><a href="https://github.com/redkern/node-red-kafka#producer">README: producer</a></li></ul>
+</script>

@@ -1,0 +1,42 @@
+<script type="text/javascript">
+(function () {
+    "use strict";
+    RED.nodes.registerType("redkern-kafka-redrive", {
+            category: "redkern kafka",
+            color: "#C3C7EC",
+            defaults: {
+                name: { value: "" },
+                broker: { value: "", type: "redkern-kafka-broker", required: true },
+                dlqTopic: { value: "" },
+                target: { value: "" },
+                reason: { value: "", validate: function (v) { return ["", "ack-timeout", "deserialize", "flow"].indexOf(v) !== -1; } },
+                ratePerSec: { value: 100, validate: RED.validators.number() },
+                maxRedrives: { value: 3, validate: RED.validators.number() },
+                limit: { value: 100000, validate: RED.validators.number() }
+            },
+            inputs: 1,
+            outputs: 1,
+            icon: "redkern-kafka-redrive.svg",
+            paletteLabel: function () { return this._("redrive.paletteLabel"); },
+            label: function () { return this.name || this.dlqTopic || this._("redrive.paletteLabel"); },
+            labelStyle: function () { return this.name ? "node_label" : "node_label_italic"; },
+            inputLabels: function () { return this._("redrive.ports.trigger"); },
+            outputLabels: function (index) { return [this._("redrive.ports.summary")][index]; },
+            oneditprepare: function () {
+            var node = this;
+            
+        }
+        });
+})();
+</script>
+
+<script type="text/html" data-template-name="redkern-kafka-redrive">
+    <div class="form-row"><label for="node-input-name"><i class="fa fa-tag"></i> <span data-i18n="redrive.label.name"></span></label><input type="text" id="node-input-name" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-input-broker"><i class="fa fa-server"></i> <span data-i18n="redrive.label.broker"></span></label><input type="text" id="node-input-broker" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-input-dlqTopic"><i class="fa fa-inbox"></i> <span data-i18n="redrive.label.dlqTopic"></span></label><input type="text" id="node-input-dlqTopic" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-input-target"><i class="fa fa-share"></i> <span data-i18n="redrive.label.target"></span></label><input type="text" id="node-input-target" style="width: 70%;" data-i18n="[placeholder]redrive.placeholder.target"></div>
+    <div class="form-row"><label for="node-input-reason"><i class="fa fa-filter"></i> <span data-i18n="redrive.label.reason"></span></label><select id="node-input-reason" style="width: 70%;"><option value="" data-i18n="redrive.option.reason."></option><option value="ack-timeout" data-i18n="redrive.option.reason.ack-timeout"></option><option value="deserialize" data-i18n="redrive.option.reason.deserialize"></option><option value="flow" data-i18n="redrive.option.reason.flow"></option></select></div>
+    <div class="form-row"><label for="node-input-ratePerSec"><i class="fa fa-tachometer"></i> <span data-i18n="redrive.label.ratePerSec"></span></label><input type="text" id="node-input-ratePerSec" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-input-maxRedrives"><i class="fa fa-repeat"></i> <span data-i18n="redrive.label.maxRedrives"></span></label><input type="text" id="node-input-maxRedrives" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-input-limit"><i class="fa fa-list-ol"></i> <span data-i18n="redrive.label.limit"></span></label><input type="text" id="node-input-limit" style="width: 70%;"></div>
+</script>

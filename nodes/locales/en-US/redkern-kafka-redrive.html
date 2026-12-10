@@ -1,0 +1,16 @@
+<script type="text/html" data-help-name="redkern-kafka-redrive">
+<p>Returns records from a dead-letter topic to their source topic.</p>
+<h3>Inputs</h3>
+<dl class="message-properties">
+<dt class="optional">payload <span class="property-type">object</span></dt><dd>overrides: <code>dlqTopic</code>, <code>target</code>, <code>filter</code> (<code>reason</code>, <code>sourceTopic</code>, <code>key</code>), <code>fromOffset</code>, <code>toOffset</code>, <code>fromTime</code>, <code>toTime</code>, <code>ratePerSec</code>, <code>maxRedrives</code>, <code>limit</code> and <code>dryRun</code>.</dd>
+</dl>
+<h3>Outputs</h3>
+<dl class="message-properties">
+<dt>payload <span class="property-type">object</span></dt><dd>summary: <code>matched</code>, <code>redriven</code>, <code>skipped</code>, <code>failed</code>, <code>truncated</code>; a dry run adds metadata of the first 20 matches, never payloads.</dd>
+</dl>
+<h3>Details</h3>
+<p>Records are sent at most Rate per second. Each redrive increments the <code>redkern-dlq-redrives</code> header; records already redriven Max redrives times are skipped and counted. Every run writes one audit line to the log.</p>
+<p>The same operation is available as <code>POST /redkern/kafka/redrive</code> on the admin API with the <code>redkern.kafka.data</code> permission. A redriven record is another at-least-once delivery.</p>
+<h3>References</h3>
+<ul><li><a href="https://github.com/redkern/node-red-kafka#redrive">README: redrive</a></li></ul>
+</script>

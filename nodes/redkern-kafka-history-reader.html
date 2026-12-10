@@ -1,0 +1,58 @@
+<script type="text/javascript">
+(function () {
+    "use strict";
+    RED.nodes.registerType("redkern-kafka-history-reader", {
+            category: "redkern kafka",
+            color: "#C3C7EC",
+            defaults: {
+                name: { value: "" },
+                broker: { value: "", type: "redkern-kafka-broker", required: true },
+                topic: { value: "" },
+                partitions: { value: "" },
+                fromOffset: { value: "" },
+                toOffset: { value: "" },
+                fromTime: { value: "" },
+                toTime: { value: "" },
+                last: { value: 0, validate: RED.validators.number() },
+                maxMessages: { value: 1000, validate: RED.validators.number() },
+                valueFormat: { value: "json", validate: function (v) { return ["json", "string", "buffer", "auto", "registry"].indexOf(v) !== -1; } },
+                registry: { value: "", type: "redkern-kafka-registry", required: false },
+                keyFormat: { value: "string", validate: function (v) { return ["string", "buffer"].indexOf(v) !== -1; } },
+                protoKeepCase: { value: true },
+                timeoutMs: { value: 30000, validate: RED.validators.number() }
+            },
+            inputs: 1,
+            outputs: 1,
+            icon: "redkern-kafka-history.svg",
+            paletteLabel: function () { return this._("history.paletteLabel"); },
+            label: function () { return this.name || this.topic || this._("history.paletteLabel"); },
+            labelStyle: function () { return this.name ? "node_label" : "node_label_italic"; },
+            inputLabels: function () { return this._("history.ports.trigger"); },
+            outputLabels: function (index) { return [this._("history.ports.records")][index]; },
+            oneditprepare: function () {
+            var node = this;
+            $("#node-input-valueFormat").on("change", function () {
+                $("#node-input-registry, #node-input-protoKeepCase").closest(".form-row").toggle($(this).val() === "registry");
+            }).trigger("change");
+        }
+        });
+})();
+</script>
+
+<script type="text/html" data-template-name="redkern-kafka-history-reader">
+    <div class="form-row"><label for="node-input-name"><i class="fa fa-tag"></i> <span data-i18n="history.label.name"></span></label><input type="text" id="node-input-name" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-input-broker"><i class="fa fa-server"></i> <span data-i18n="history.label.broker"></span></label><input type="text" id="node-input-broker" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-input-topic"><i class="fa fa-tasks"></i> <span data-i18n="history.label.topic"></span></label><input type="text" id="node-input-topic" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-input-partitions"><i class="fa fa-th"></i> <span data-i18n="history.label.partitions"></span></label><input type="text" id="node-input-partitions" style="width: 70%;" data-i18n="[placeholder]history.placeholder.partitions"></div>
+    <div class="form-row"><label for="node-input-fromOffset"><i class="fa fa-step-backward"></i> <span data-i18n="history.label.fromOffset"></span></label><input type="text" id="node-input-fromOffset" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-input-toOffset"><i class="fa fa-step-forward"></i> <span data-i18n="history.label.toOffset"></span></label><input type="text" id="node-input-toOffset" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-input-fromTime"><i class="fa fa-calendar"></i> <span data-i18n="history.label.fromTime"></span></label><input type="text" id="node-input-fromTime" style="width: 70%;" data-i18n="[placeholder]history.placeholder.fromTime"></div>
+    <div class="form-row"><label for="node-input-toTime"><i class="fa fa-calendar"></i> <span data-i18n="history.label.toTime"></span></label><input type="text" id="node-input-toTime" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-input-last"><i class="fa fa-sort-amount-desc"></i> <span data-i18n="history.label.last"></span></label><input type="text" id="node-input-last" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-input-maxMessages"><i class="fa fa-list-ol"></i> <span data-i18n="history.label.maxMessages"></span></label><input type="text" id="node-input-maxMessages" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-input-valueFormat"><i class="fa fa-file-code-o"></i> <span data-i18n="history.label.valueFormat"></span></label><select id="node-input-valueFormat" style="width: 70%;"><option value="json" data-i18n="history.option.valueFormat.json"></option><option value="string" data-i18n="history.option.valueFormat.string"></option><option value="buffer" data-i18n="history.option.valueFormat.buffer"></option><option value="auto" data-i18n="history.option.valueFormat.auto"></option><option value="registry" data-i18n="history.option.valueFormat.registry"></option></select></div>
+    <div class="form-row"><label for="node-input-registry"><i class="fa fa-book"></i> <span data-i18n="history.label.registry"></span></label><input type="text" id="node-input-registry" style="width: 70%;"></div>
+    <div class="form-row"><label for="node-input-keyFormat"><i class="fa fa-key"></i> <span data-i18n="history.label.keyFormat"></span></label><select id="node-input-keyFormat" style="width: 70%;"><option value="string" data-i18n="history.option.keyFormat.string"></option><option value="buffer" data-i18n="history.option.keyFormat.buffer"></option></select></div>
+    <div class="form-row"><label for="node-input-protoKeepCase"><i class="fa fa-text-height"></i> <span data-i18n="history.label.protoKeepCase"></span></label><input type="checkbox" id="node-input-protoKeepCase" style="display: inline-block; width: auto; vertical-align: top;"></div>
+    <div class="form-row"><label for="node-input-timeoutMs"><i class="fa fa-clock-o"></i> <span data-i18n="history.label.timeoutMs"></span></label><input type="text" id="node-input-timeoutMs" style="width: 70%;"></div>
+</script>

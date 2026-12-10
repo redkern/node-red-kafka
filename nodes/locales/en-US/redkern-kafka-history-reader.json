@@ -1,0 +1,50 @@
+{
+  "history": {
+    "paletteLabel": "history",
+    "label": {
+      "name": "Name",
+      "broker": "Broker",
+      "topic": "Topic",
+      "partitions": "Partitions",
+      "fromOffset": "From offset",
+      "toOffset": "To offset",
+      "fromTime": "From time",
+      "toTime": "To time",
+      "last": "Last N",
+      "maxMessages": "Max messages",
+      "valueFormat": "Value",
+      "registry": "Registry",
+      "keyFormat": "Key",
+      "protoKeepCase": "Keep proto field names",
+      "timeoutMs": "Timeout (ms)"
+    },
+    "placeholder": {
+      "partitions": "all",
+      "fromTime": "2026-11-20T10:00:00Z"
+    },
+    "option": {
+      "valueFormat": {
+        "json": "JSON",
+        "string": "string",
+        "buffer": "Buffer",
+        "auto": "JSON, else string",
+        "registry": "Schema Registry (Avro, Protobuf)"
+      },
+      "keyFormat": {
+        "string": "string",
+        "buffer": "Buffer"
+      }
+    },
+    "tabs": {
+      "general": "General",
+      "reliability": "Reliability",
+      "advanced": "Advanced"
+    },
+    "ports": {
+      "trigger": "trigger",
+      "records": "records"
+    },
+    "tips": {},
+    "errors": {}
+  }
+}

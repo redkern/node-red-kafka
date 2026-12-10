@@ -1,0 +1,29 @@
+<script type="text/javascript">
+(function () {
+    "use strict";
+    RED.nodes.registerType("redkern-kafka-dlq", {
+            category: "redkern kafka",
+            color: "#C3C7EC",
+            defaults: {
+                name: { value: "" }
+            },
+            inputs: 1,
+            outputs: 0,
+            icon: "redkern-kafka-dlq.svg",
+            paletteLabel: function () { return this._("dlq.paletteLabel"); },
+            label: function () { return this.name || this._("dlq.paletteLabel"); },
+            labelStyle: function () { return this.name ? "node_label" : "node_label_italic"; },
+            inputLabels: function () { return this._("dlq.ports.consumed"); },
+            align: "right",
+            oneditprepare: function () {
+            var node = this;
+            
+        }
+        });
+})();
+</script>
+
+<script type="text/html" data-template-name="redkern-kafka-dlq">
+    <div class="form-row"><label for="node-input-name"><i class="fa fa-tag"></i> <span data-i18n="dlq.label.name"></span></label><input type="text" id="node-input-name" style="width: 70%;"></div>
+    <div class="form-tips" data-i18n="dlq.tips.manual"></div>
+</script>

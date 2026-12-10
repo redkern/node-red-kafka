@@ -1,0 +1,47 @@
+name: bootstrap npm package
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: npm-bootstrap
+  cancel-in-progress: false
+jobs:
+  publish-placeholder:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: npm
+    steps:
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - name: Create and publish the bootstrap placeholder
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_BOOTSTRAP_TOKEN }}
+        run: |
+          set -eu
+          package_dir="$(mktemp -d)"
+          cat > "$package_dir/package.json" <<'JSON'
+          {
+            "name": "@redkern/node-red-kafka",
+            "version": "0.0.0",
+            "description": "Bootstrap placeholder; install the stable release when available.",
+            "license": "Apache-2.0",
+            "repository": {
+              "type": "git",
+              "url": "git+https://github.com/redkern/node-red-kafka.git"
+            },
+            "publishConfig": {
+              "access": "public"
+            }
+          }
+          JSON
+          cat > "$package_dir/README.md" <<'README'
+          # @redkern/node-red-kafka
+
+          This is a bootstrap placeholder used to configure npm Trusted Publishing.
+          It is not the Node-RED palette. Install the stable release when available.
+          README
+          npm publish "$package_dir" --access public --tag bootstrap

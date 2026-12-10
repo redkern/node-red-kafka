@@ -1,0 +1,52 @@
+{
+  "producer": {
+    "paletteLabel": "producer",
+    "label": {
+      "name": "Name",
+      "broker": "Broker",
+      "topic": "Topic",
+      "valueFormat": "Value",
+      "registry": "Registry",
+      "subject": "Subject",
+      "schemaVersion": "Version",
+      "messageType": "Message type",
+      "protoSchema": ".proto",
+      "autoRegister": "Auto-register",
+      "schemaText": "Schema",
+      "concurrency": "Concurrency",
+      "maxQueue": "Max queue",
+      "errorOutput": "Error output",
+      "traceHeaders": "Trace headers",
+      "protoKeepCase": "Keep proto field names",
+      "legacyMsgFields": "Legacy msg fields"
+    },
+    "placeholder": {
+      "topic": "msg.topic",
+      "subject": "<topic>-value"
+    },
+    "option": {
+      "valueFormat": {
+        "json": "JSON",
+        "string": "string",
+        "raw": "raw (Buffer or string)",
+        "avro": "Avro (Registry)",
+        "protobuf": "Protobuf (Registry)",
+        "protobuf-raw": "Protobuf (.proto in node)"
+      }
+    },
+    "tabs": {
+      "general": "General",
+      "reliability": "Reliability",
+      "advanced": "Advanced"
+    },
+    "ports": {
+      "record": "record",
+      "sent": "sent",
+      "error": "error"
+    },
+    "tips": {
+      "formats": "Avro and Protobuf (Registry) need a registry config node. The subject defaults to <topic>-value."
+    },
+    "errors": {}
+  }
+}

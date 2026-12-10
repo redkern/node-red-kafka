@@ -1,0 +1,35 @@
+<script type="text/html" data-help-name="redkern-kafka-consumer">
+<p>Reads records from Kafka topics as a member of a consumer group.</p>
+<h3>Inputs</h3>
+<dl class="message-properties">
+<dt>payload <span class="property-type">string</span></dt><dd><code>start</code> or <code>stop</code>: starts or stops this consumer in this Node-RED process. The button on the node toggles the same state.</dd>
+</dl>
+<h3>Outputs</h3>
+<ol class="node-ports">
+<li>Messages
+<dl class="message-properties">
+<dt>payload <span class="property-type">object | string | Buffer | null</span></dt><dd>the decoded value; <code>null</code> for a tombstone.</dd>
+<dt>key <span class="property-type">string | Buffer | null</span></dt><dd>the record key.</dd>
+<dt>redkern.kafka <span class="property-type">object</span></dt><dd><code>topic</code>, <code>partition</code>, <code>offset</code>, <code>timestamp</code>, <code>headers</code>, <code>groupId</code> and <code>consumer</code>, the ID of this node.</dd>
+</dl>
+</li>
+<li>Deserialization errors
+<dl class="message-properties">
+<dt>payload <span class="property-type">Buffer</span></dt><dd>the raw value.</dd>
+<dt>error <span class="property-type">object</span></dt><dd><code>message</code> and <code>code</code>, for example <code>KAFKA_DESERIALIZE_ERROR</code>.</dd>
+<dt>redkern.kafka <span class="property-type">object</span></dt><dd>as on the first output.</dd>
+</dl>
+</li>
+</ol>
+<h3>Details</h3>
+<p>The group ID is required. Every Node-RED pod with the same group ID shares the partitions, so scaling out with HPA splits the load instead of duplicating it.</p>
+<p>In manual ACK mode (the default) offsets are committed only after the message reaches a <code>redkern-kafka-ack</code> node: delivery is at-least-once. Commits are batched every Commit every milliseconds. When Max in flight messages wait for an ACK, the consumer stops delivering and continues at 80% of the limit. Partitions are processed in parallel, in order within each partition.</p>
+<p>A message without an ACK for ACK timeout either holds its partition with a red status while the other partitions keep flowing (<code>block</code>) or goes to the DLQ topic so the commit can move on (<code>dlq</code>).</p>
+<p>Auto ACK commits without waiting for the flow: at-most-once. Use it when that behavior is required.</p>
+<p>After a rebalance, redeploy or pod failure, uncommitted records are read again. Downstream processing must be idempotent.</p>
+<p>Stop behaves like a close: delivery stops, in-flight records get ACK timeout to be acknowledged (then On ACK timeout applies), processed offsets are committed and the consumer leaves the group. Start connects and subscribes again. The state survives a redeploy but not a restart: on process start <code>REDKERN_KAFKA_CONSUMERS_AUTOSTART</code> decides (unset means start). <code>REDKERN_KAFKA_AUTOPAUSE_MIN</code> stops a started consumer after that many minutes, and <code>REDKERN_KAFKA_SKIP_BACKLOG_ON_START=true</code> makes a start after a pause begin at the end of each partition; use both only on personal dev instances with private groups. Stop and start act only on the Node-RED process that receives them: on a multi-pod deployment they are not a kill switch for the service.</p>
+<p>From beginning applies only to a new group without committed offsets. Legacy msg fields also sets <code>msg.topic</code>, <code>msg.partition</code>, <code>msg.offset</code>, <code>msg.highWaterOffset</code> and <code>msg.timestamp</code> as the previous palette did.</p>
+<h3>References</h3>
+<ul><li><a href="https://github.com/redkern/node-red-kafka#consumer">README: consumer and delivery semantics</a></li>
+<li><a href="https://github.com/redkern/node-red-kafka#consumer-start-and-stop">README: consumer start and stop</a></li></ul>
+</script>
