@@ -26,27 +26,26 @@ jobs:
             echo "Bootstrap version already exists; leaving its immutable contents unchanged."
           else
             package_dir="$(mktemp -d)"
-            cat > "$package_dir/package.json" <<'JSON'
-            {
-              "name": "@redkern/node-red-kafka",
-              "version": "0.0.0",
-              "description": "Bootstrap placeholder; install the stable release when available.",
-              "license": "Apache-2.0",
-              "repository": {
-                "type": "git",
-                "url": "git+https://github.com/redkern/node-red-kafka.git"
-              },
-              "publishConfig": {
-                "access": "public"
-              }
-            }
-            JSON
-            cat > "$package_dir/README.md" <<'README'
-            # @redkern/node-red-kafka
-
-            This is a bootstrap placeholder used to configure npm Trusted Publishing.
-            It is not the Node-RED palette. Install the stable release when available.
-            README
+            printf '%s\n' \
+              '{' \
+              '  "name": "@redkern/node-red-kafka",' \
+              '  "version": "0.0.0",' \
+              '  "description": "Bootstrap placeholder; install the stable release when available.",' \
+              '  "license": "Apache-2.0",' \
+              '  "repository": {' \
+              '    "type": "git",' \
+              '    "url": "git+https://github.com/redkern/node-red-kafka.git"' \
+              '  },' \
+              '  "publishConfig": {' \
+              '    "access": "public"' \
+              '  }' \
+              '}' > "$package_dir/package.json"
+            printf '%s\n' \
+              '# @redkern/node-red-kafka' \
+              '' \
+              'This is a bootstrap placeholder used to configure npm Trusted Publishing.' \
+              'It is not the Node-RED palette. Install the stable release when available.' \
+              > "$package_dir/README.md"
             npm publish "$package_dir" --access public --tag bootstrap
           fi
           npm dist-tag add @redkern/node-red-kafka@0.0.0-stage latest
