@@ -16,7 +16,7 @@ jobs:
         node: [22, 24]
         node-red: ["4.1", "5"]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
@@ -31,7 +31,7 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -44,7 +44,7 @@ jobs:
       matrix:
         runner: [ubuntu-latest, ubuntu-24.04-arm]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: npm pack
       - run: |
           docker run --rm --user 0 --entrypoint sh -v "$PWD":/pkg nodered/node-red:5.0 -c \
@@ -53,7 +53,7 @@ jobs:
     # Acceptance criteria (spec section 10) against a librdkafka mock cluster and real Node-RED runtimes.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -72,7 +72,7 @@ jobs:
       REDKERN_IT_TLS: '1'
       REDKERN_IT_TOPIC: redkern-it
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: env.REDKERN_IT_BROKERS != ''
       - uses: actions/setup-node@v4
         if: env.REDKERN_IT_BROKERS != ''
