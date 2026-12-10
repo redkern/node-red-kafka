@@ -57,7 +57,7 @@
     "validate": "npx --yes node-red-dev validate -p ."
   },
   "dependencies": {
-    "@redkern/node-red-kit": "^1.4.0",
+    "@redkern/node-red-kit": "^1.5.0",
     "avsc": "5.7.9",
     "kafkajs": "2.2.4",
     "kafkajs-snappy": "1.1.0",
