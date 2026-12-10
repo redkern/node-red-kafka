@@ -22,26 +22,31 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_BOOTSTRAP_TOKEN }}
         run: |
           set -eu
-          package_dir="$(mktemp -d)"
-          cat > "$package_dir/package.json" <<'JSON'
-          {
-            "name": "@redkern/node-red-kafka",
-            "version": "0.0.0",
-            "description": "Bootstrap placeholder; install the stable release when available.",
-            "license": "Apache-2.0",
-            "repository": {
-              "type": "git",
-              "url": "git+https://github.com/redkern/node-red-kafka.git"
-            },
-            "publishConfig": {
-              "access": "public"
+          if npm view @redkern/node-red-kafka@0.0.0 version >/dev/null 2>&1; then
+            echo "Bootstrap version already exists; leaving its immutable contents unchanged."
+          else
+            package_dir="$(mktemp -d)"
+            cat > "$package_dir/package.json" <<'JSON'
+            {
+              "name": "@redkern/node-red-kafka",
+              "version": "0.0.0",
+              "description": "Bootstrap placeholder; install the stable release when available.",
+              "license": "Apache-2.0",
+              "repository": {
+                "type": "git",
+                "url": "git+https://github.com/redkern/node-red-kafka.git"
+              },
+              "publishConfig": {
+                "access": "public"
+              }
             }
-          }
-          JSON
-          cat > "$package_dir/README.md" <<'README'
-          # @redkern/node-red-kafka
+            JSON
+            cat > "$package_dir/README.md" <<'README'
+            # @redkern/node-red-kafka
 
-          This is a bootstrap placeholder used to configure npm Trusted Publishing.
-          It is not the Node-RED palette. Install the stable release when available.
-          README
-          npm publish "$package_dir" --access public --tag bootstrap
+            This is a bootstrap placeholder used to configure npm Trusted Publishing.
+            It is not the Node-RED palette. Install the stable release when available.
+            README
+            npm publish "$package_dir" --access public --tag bootstrap
+          fi
+          npm dist-tag add @redkern/node-red-kafka@0.0.0-stage latest
