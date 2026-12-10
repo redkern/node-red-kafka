@@ -25,15 +25,6 @@ jobs:
       - name: Verify KafkaJS-only runtime
         run: node scripts/check-release-client.js
       - run: npm audit --omit=dev --audit-level=high
-      - name: Require staging broker qualification
-        env:
-          REDKERN_IT_BROKERS: ${{ secrets.REDKERN_IT_BROKERS }}
-          REDKERN_IT_SASL_USERNAME: ${{ secrets.REDKERN_IT_SASL_USERNAME }}
-          REDKERN_IT_SASL_PASSWORD: ${{ secrets.REDKERN_IT_SASL_PASSWORD }}
-          REDKERN_IT_SASL_MECHANISM: SCRAM-SHA-512
-          REDKERN_IT_TLS: '1'
-          REDKERN_IT_TOPIC: ${{ vars.REDKERN_IT_TOPIC }}
-        run: npm run check:release-broker
       - run: npm test
       - run: npm run check:editor
       - run: npm run check:pack

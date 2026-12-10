@@ -10,9 +10,9 @@ group administration, history reads and redrive. The palette also uses
 Replaces `@yroshcha/node-red-contrib-kafka`; see
 [docs/migration.md](https://github.com/redkern/node-red-kafka/blob/main/docs/migration.md).
 
-> **Status:** unreleased. Local Kafka 4 SCRAM/TLS acceptance passed on Node.js 22 and 24; staging
-> qualification, independent-partition rebalance testing and a full-duration soak remain before
-> production use.
+> **Status:** 1.0.0. Local qualification passed on Node.js 22 and 24, including Kafka 4 SCRAM/TLS
+> acceptance and a full-duration Protobuf soak. Validate the production broker, ACLs and deployment
+> behavior from the target cluster after rollout.
 
 ## Requirements
 

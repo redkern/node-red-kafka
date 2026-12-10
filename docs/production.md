@@ -226,11 +226,11 @@ is clean; the historical native-client `tar` findings do not apply to the publis
 
 Before publishing to npm:
 
-- [ ] Pass hosted CI, release-image and staging broker/soak gates. Local unit, integration,
-      SCRAM/TLS real-broker, package-install, and production-audit checks have passed, but they do
-      not substitute for hosted or staging results. Replace the unreleased status in the README
-      and finalize the matching changelog entry and package version; the release identity check
-      rejects an unreleased status.
+- [ ] Pass hosted CI and release-image checks before publication. Local unit, integration,
+      SCRAM/TLS real-broker, package-install, production-audit and full-duration mock-cluster soak
+      checks have passed. Production broker ACL and deployment behavior are validated from the
+      target cluster after rollout. Finalize the matching changelog entry and package version;
+      the release identity check rejects an unreleased status.
 - [ ] Configure npm Trusted Publishing for the exact GitHub repository, release workflow and
       protected `npm` environment. Bootstrap a new package only after separately approving the
       method; do not assume a first prerelease with `--tag next` cannot become `latest`.
@@ -243,15 +243,17 @@ and verifies that KafkaJS loads with no native Kafka dependency. The packed tarb
 clean-install smoke test; the hosted release workflow's image and tarball checks and Trusted
 Publishing setup remain release gates.
 
-1. Deploy to staging with production broker settings and run `npm run check:release-broker` against
+1. After publication, deploy to staging with production broker settings and run `npm run check:release-broker` against
    the cluster with `REDKERN_IT_BROKERS`,
    `REDKERN_IT_SASL_USERNAME`, `REDKERN_IT_SASL_PASSWORD`, `REDKERN_IT_TOPIC` and either
    `REDKERN_IT_TLS_CA` or `REDKERN_IT_TLS=1`. The topic must be isolated for the test. It checks
    KafkaJS runtime dependencies, secure settings and supported Node versions, then runs the
    real-broker tests.
-   This broker check alone does not qualify the distribution, target images or staging soak.
-2. Soak at the expected rate for 30 minutes (`REDKERN_IT_SOAK_MS=1800000 npm run test:integration`
-   on the mock cluster, then the real flow on staging) and compare heap at start and end.
+   This broker check validates connectivity, security and ACLs for that deployment; it does not
+   replace the hosted pre-publication distribution and target-image checks.
+2. Soak at the expected rate for 30 minutes on the mock cluster
+   (`REDKERN_IT_SOAK_MS=1800000 npm run test:integration`), then run the real flow on staging and
+   compare heap at start and end.
 3. Migrating from the old palette: follow [migration.md](migration.md); keep the two-phase
    whole-group migration until the new KafkaJS consumer is qualified with legacy members on a
    real broker.

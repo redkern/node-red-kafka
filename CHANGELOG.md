@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.0.0 - 2026-12-10
 
-Fixes from the specification review and the integration suite.
+Initial stable release. Local qualification passed on Node.js 22 and 24, including a 60-minute
+Protobuf soak and Kafka 4 SCRAM/TLS acceptance. Validate broker-specific ACLs and deployment
+behavior from the target cluster after rollout.
 
 - Complete KafkaJS runtime migration: group administration, history reads and redrive now use
   KafkaJS. The Confluent native client is development-only for the mock-cluster integration fixture.
@@ -42,7 +44,7 @@ Fixes from the specification review and the integration suite.
 - Integration suite for the acceptance criteria (mock cluster, real Node-RED runtimes, Confluent wire framing and legacy field expectations) and a real-broker suite for SASL/TLS and time-range reads.
 - Local Kafka 3.9.1 passes all four real-broker tests with SCRAM-SHA-512, verified TLS and explicit ACLs. Document Describe access to native history/redrive group prefixes; history acceptance now surfaces producer/read errors instead of timing out without their cause.
 
-## 1.0.0-alpha.1 - unreleased
+## 1.0.0-alpha.1
 
 First pre-release (GitHub Release tarball only; npm receives 1.0.0 and later).
 

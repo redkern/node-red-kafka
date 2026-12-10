@@ -1,6 +1,6 @@
 {
   "name": "@redkern/node-red-kafka",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Kafka palette for Node-RED with manual ack, backpressure, Schema Registry serdes and HPA-aware consumer groups",
   "keywords": [
     "node-red-contrib",
