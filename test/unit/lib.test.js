@@ -142,7 +142,7 @@ test('KFK-ARCH-1: maps broker security and producer settings to KafkaJS', () => 
   assert.throws(() => buildProducerOptions(config, { 'compression.codec': 'unsupported' }), { code: 'CONFIG_INVALID' });
 });
 
-test('KFK-PRD-2: LZ4 compression uses the native-free KafkaJS codec', async () => {
+test('KFK-CON-9: LZ4 compression uses the native-free KafkaJS codec', async () => {
   buildProducerOptions({}, { 'compression.codec': 'lz4' });
   const { CompressionCodecs, CompressionTypes } = require('kafkajs');
   const codec = CompressionCodecs[CompressionTypes.LZ4]();

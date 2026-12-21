@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.1 - 2026-12-21
+
+### Fixed
+
+- Consumer, history reader and redrive could not read LZ4/Snappy batches unless a producer with the same codec existed in the process.
+
+### Changed
+
+- Release qualification uses an isolated secure Kafka 4 broker in CI; target-cluster validation remains separate.
+
 ## 1.0.0 - 2026-12-10
 
 Initial stable release. Local qualification passed on Node.js 22 and 24, including a 60-minute

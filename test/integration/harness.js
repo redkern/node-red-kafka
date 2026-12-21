@@ -57,6 +57,15 @@ async function startCluster({ brokers = 3 } = {}) {
         await producer.send({ topic, messages: messages.slice(index, index + 500) });
       }
     },
+    async produceWithCodec(topic, messages, codec) {
+      const compressed = kafka.producer({ 'bootstrap.servers': bootstrap, 'compression.codec': codec });
+      await compressed.connect();
+      try {
+        await compressed.send({ topic, messages });
+      } finally {
+        await compressed.disconnect();
+      }
+    },
     /** Committed offsets of a group per partition, as strings ('-1001' when none). OffsetFetch without joining. */
     async committed(groupId, topic) {
       const { partitions } = await client.offsets(topic);

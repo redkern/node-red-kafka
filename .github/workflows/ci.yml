@@ -52,11 +52,15 @@ jobs:
   integration:
     # Acceptance criteria (spec section 10) against a librdkafka mock cluster and real Node-RED runtimes.
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
       - run: npm run test:integration
@@ -70,7 +74,8 @@ jobs:
       REDKERN_IT_SASL_USERNAME: ${{ secrets.REDKERN_IT_SASL_USERNAME }}
       REDKERN_IT_SASL_PASSWORD: ${{ secrets.REDKERN_IT_SASL_PASSWORD }}
       REDKERN_IT_TLS: '1'
-      REDKERN_IT_TOPIC: redkern-it
+      REDKERN_IT_TOPIC: ${{ vars.REDKERN_IT_TOPIC }}
+      REDKERN_IT_LZ4_TOPIC: ${{ vars.REDKERN_IT_LZ4_TOPIC }}
     steps:
       - uses: actions/checkout@v4
         if: env.REDKERN_IT_BROKERS != ''

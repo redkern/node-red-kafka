@@ -10,9 +10,8 @@ group administration, history reads and redrive. The palette also uses
 Replaces `@yroshcha/node-red-contrib-kafka`; see
 [docs/migration.md](https://github.com/redkern/node-red-kafka/blob/main/docs/migration.md).
 
-> **Status:** 1.0.0. Local qualification passed on Node.js 22 and 24, including Kafka 4 SCRAM/TLS
-> acceptance and a full-duration Protobuf soak. Validate the production broker, ACLs and deployment
-> behavior from the target cluster after rollout.
+> **Status:** 1.0.1. Local secure Kafka 4 qualification passed on Node.js 22 and 24;
+> validate the target cluster and deployment separately before production.
 
 ## Requirements
 
@@ -297,6 +296,11 @@ REDKERN_IT_TLS_CA=/path/ca.pem REDKERN_IT_TOPIC=redkern-it npm run test:integrat
 The test principal needs topic Read/Write, group Read on groups prefixed `redkern-it-`, and group Read
 on `redkern-kafka-history-*` for the time-range history test and `redkern-kafka-redrive-*` for redrive.
 History and redrive use short-lived unique groups and never commit offsets.
+
+The release gate runs `sh scripts/check-local-kafka.sh` against an isolated Kafka 4 container.
+For an external broker, additionally set `REDKERN_IT_LZ4_TOPIC` to a separate dedicated topic with
+explicit `compression.type=lz4`; the principal also needs DescribeConfigs on that topic. See
+[docs/production.md](https://github.com/redkern/node-red-kafka/blob/main/docs/production.md).
 
 `REDKERN_IT_SOAK_MS=1800000 REDKERN_IT_REDRIVE_N=10000` run the soak and redrive criteria at full length.
 

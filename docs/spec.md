@@ -34,6 +34,7 @@ rebalance qualification. At-least-once delivery and safe ACKs remain mandatory.
 | KFK-CON-6 | msg contract, legacyMsgFields | unit (legacy message-field expectations) |
 | KFK-CON-7 | client.id from instanceId(); infra in config node; flow-only group/topics/ackMode/maxInFlight | unit, integration (`${KAFKA_BROKERS}` in a real runtime) |
 | KFK-CON-8 | Target: RoundRobin assignment; fence previous ownership before commits under rebalance | unit, real-broker (join, session expiry and reassignment without foreign commits) |
+| KFK-CON-9 | Consumer, history reader and redrive decode none/gzip/snappy/lz4 batches regardless of producer configuration in the process | unit, integration (librdkafka-produced lz4/snappy records mixed with uncompressed) |
 | KFK-ACK-1 | manual default, auto for compatibility with existing at-most-once flows | unit |
 | KFK-ACK-2 | manual: autoCommit off, in-flight per partition | unit |
 | KFK-ACK-3 | ACK node, commit offset+1 batched, unknown consumer error | unit |

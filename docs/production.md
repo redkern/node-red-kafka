@@ -14,8 +14,8 @@ adapter and fake-broker unit tests pass, but the adapter has not completed stagi
 or a full-duration rebalance/soak matrix.
 Late commit responses are fenced from new local tracker instances, and stale asynchronous
 assignment callbacks cannot seek or resume after revocation. The secure local Kafka 4 rebalance
-suite exercises delayed commits and stale acknowledgements; staging and soak qualification remain
-release gates.
+suite exercises delayed commits and stale acknowledgements. External staging and production-like
+soak qualification remain rollout checks; release CI does not enforce them.
 The full integration suite passed on Node 22: 18 tests passed, none failed, and six real-broker
 tests were skipped because staging credentials were not supplied. This includes history and
 redrive against the local TCP mock cluster, plus backpressure and rebalance-under-load. The
@@ -37,6 +37,17 @@ remains only in the integration test harness that starts a Kafka-protocol mock c
 development dependency and is not installed with the palette.
 History and redrive use short-lived unique KafkaJS groups with auto-commit disabled because KafkaJS
 does not expose public manual assignment. Staging must grant Read access to those group prefixes.
+
+Consumers, history readers and redrive read none, gzip, snappy and lz4 batches without compression
+configuration, including mixed batches. ZSTD is not supported: a consumer encountering a ZSTD batch
+reports an error and cannot advance past that offset. External staging qualification for Kafka 4
+topic-level LZ4 recompression has not been performed.
+On 2026-12-21, the broker-side recompression test passed against an isolated local Kafka 4.0.0
+plaintext broker on Node 22 and 24, including repeated runs on the same topic. This does not
+qualify staging, TLS or staging ACLs.
+Later the same day, the full `check:release-broker` suite passed 3/3 on both Node 22 and 24
+against an isolated local Kafka 4.0.0 broker using SCRAM-SHA-512, verified TLS and scoped test
+ACLs. This local staging simulation does not qualify an external deployment or its ACLs.
 
 ## Historical native-client release investigation
 
@@ -243,12 +254,19 @@ and verifies that KafkaJS loads with no native Kafka dependency. The packed tarb
 clean-install smoke test; the hosted release workflow's image and tarball checks and Trusted
 Publishing setup remain release gates.
 
-1. After publication, deploy to staging with production broker settings and run `npm run check:release-broker` against
-   the cluster with `REDKERN_IT_BROKERS`,
-   `REDKERN_IT_SASL_USERNAME`, `REDKERN_IT_SASL_PASSWORD`, `REDKERN_IT_TOPIC` and either
-   `REDKERN_IT_TLS_CA` or `REDKERN_IT_TLS=1`. The topic must be isolated for the test. It checks
-   KafkaJS runtime dependencies, secure settings and supported Node versions, then runs the
-   real-broker tests.
+1. Before publication, release CI runs `sh scripts/check-local-kafka.sh`: an isolated Kafka 4
+   container with SCRAM-SHA-512, TLS, scoped ACLs and a topic configured with
+   `compression.type=lz4`. It generates and removes temporary credentials and runs
+   `check:release-broker`. Docker, OpenSSL and Node.js 22 or 24 are required.
+   This is a local simulation, not verification of the target cluster, network or ACLs.
+   If external staging is available, also run `npm run check:release-broker` against it with
+   `REDKERN_IT_BROKERS`, `REDKERN_IT_SASL_USERNAME`, `REDKERN_IT_SASL_PASSWORD`,
+   `REDKERN_IT_TOPIC`, `REDKERN_IT_LZ4_TOPIC` and either `REDKERN_IT_TLS_CA` or `REDKERN_IT_TLS=1`.
+   The topics must be separate, isolated from other workloads, and writable by the test principal.
+   The LZ4 topic must explicitly set `compression.type=lz4` and allow DescribeConfigs. Previous
+   test records may remain, but no other producers should write during the test.
+   The check validates KafkaJS runtime dependencies, secure settings and supported Node versions,
+   then runs the real-broker tests. Record any external staging result in this document.
    This broker check validates connectivity, security and ACLs for that deployment; it does not
    replace the hosted pre-publication distribution and target-image checks.
 2. Soak at the expected rate for 30 minutes on the mock cluster

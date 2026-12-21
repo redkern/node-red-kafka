@@ -30,6 +30,8 @@ jobs:
       - run: npm run check:pack
       - run: npm run verify:requirements
       - run: npm run test:integration
+      - name: Verify secure Kafka 4 and broker-side LZ4
+        run: sh scripts/check-local-kafka.sh
       - run: npm run validate
   publish:
     needs: verify

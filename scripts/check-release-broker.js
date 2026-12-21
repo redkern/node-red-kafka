@@ -7,8 +7,11 @@ const { clientPreflight } = require('./check-release-client');
 function preflight({ env, manifest, nodeMajor }) {
   const errors = clientPreflight({ manifest });
   if (![22, 24].includes(nodeMajor)) errors.push('broker release check requires Node.js 22 or 24');
-  for (const key of ['REDKERN_IT_BROKERS', 'REDKERN_IT_SASL_USERNAME', 'REDKERN_IT_SASL_PASSWORD', 'REDKERN_IT_TOPIC']) {
+  for (const key of ['REDKERN_IT_BROKERS', 'REDKERN_IT_SASL_USERNAME', 'REDKERN_IT_SASL_PASSWORD', 'REDKERN_IT_TOPIC', 'REDKERN_IT_LZ4_TOPIC']) {
     if (!env[key]?.trim()) errors.push(`${key} is required`);
+  }
+  if (env.REDKERN_IT_TOPIC?.trim() && env.REDKERN_IT_LZ4_TOPIC?.trim() === env.REDKERN_IT_TOPIC.trim()) {
+    errors.push('REDKERN_IT_LZ4_TOPIC must differ from REDKERN_IT_TOPIC');
   }
   if (!env.REDKERN_IT_TLS_CA?.trim() && env.REDKERN_IT_TLS !== '1') {
     errors.push('REDKERN_IT_TLS_CA or REDKERN_IT_TLS=1 is required');

@@ -103,6 +103,86 @@ test('KFK-ARCH-4: KafkaJS is the runtime client; the native mock helper is test-
   assert.equal(manifest.devDependencies['@confluentinc/kafka-javascript'], '1.11.0');
 });
 
+test('KFK-CON-9: consumer, history and redrive read mixed librdkafka batches without producer nodes', { timeout: 120000 }, async () => {
+  const { CompressionCodecs, CompressionTypes } = require('kafkajs');
+  const topic = await cluster.createTopic('it-mixed-codecs-dlq');
+  const target = await cluster.createTopic('it-mixed-codecs-target');
+  const codecs = ['none', 'gzip', 'snappy', 'lz4'];
+  const expected = codecs.map((codec) => `${codec}-${'x'.repeat(4096)}`);
+  for (let index = 0; index < codecs.length; index += 1) {
+    const message = buildDlqMessage({ value: Buffer.from(expected[index]) }, {
+      topic: target, partition: 0, offset: String(index), group: 'g', reason: 'flow', error: 'test'
+    });
+    await cluster.produceWithCodec(topic, [{ ...message, partition: 0 }], codecs[index]);
+  }
+
+  const original = new Map();
+  const decoded = { gzip: 0, snappy: 0, lz4: 0 };
+  for (const [name, type] of [['gzip', CompressionTypes.GZIP], ['snappy', CompressionTypes.Snappy], ['lz4', CompressionTypes.LZ4]]) {
+    const factory = CompressionCodecs[type];
+    original.set(type, factory);
+    CompressionCodecs[type] = () => {
+      const codec = factory();
+      return { ...codec, async decompress(buffer) { decoded[name] += 1; return codec.decompress(buffer); } };
+    };
+  }
+  const crashes = [];
+  testing.install(null, {
+    kafka: {
+      createClient(config) {
+        const client = createClient(config);
+        const consumer = client.consumer;
+        client.consumer = (options) => consumer({
+          ...options,
+          error_cb(error, state) {
+            crashes.push(error);
+            options.error_cb?.(error, state);
+          }
+        });
+        return client;
+      }
+    }
+  });
+  try {
+    await load([
+      broker(),
+      { id: 'mixed-c', type: 'redkern-kafka-consumer', z: 'f', broker: 'b1', topics: topic, groupId: 'it-mixed-codecs', fromBeginning: true, ackMode: 'manual', commitIntervalMs: 200, valueFormat: 'string', wires: [['mixed-out'], []] },
+      { id: 'mixed-ack', type: 'redkern-kafka-ack', z: 'f', wires: [] },
+      { id: 'mixed-h', type: 'redkern-kafka-history-reader', z: 'f', broker: 'b1', topic, partitions: '0', fromOffset: '0', maxMessages: 10, valueFormat: 'string', wires: [['mixed-history']] },
+      { id: 'mixed-r', type: 'redkern-kafka-redrive', z: 'f', broker: 'b1', dlqTopic: topic, ratePerSec: 100, maxRedrives: 3, wires: [['mixed-redrive']] },
+      { id: 'mixed-out', type: 'helper', z: 'f' },
+      { id: 'mixed-history', type: 'helper', z: 'f' },
+      { id: 'mixed-redrive', type: 'helper', z: 'f' }
+    ]);
+    const out = collect('mixed-out');
+    const history = collect('mixed-history');
+    const redrive = collect('mixed-redrive');
+    await waitFor(() => out.length === expected.length || crashes.length, { timeout: 30000 });
+    assert.deepEqual(crashes, []);
+    assert.deepEqual(out.map((msg) => msg.payload), expected);
+    for (const msg of out) helper.getNode('mixed-ack').receive(msg);
+    await waitFor(async () => (await cluster.committed('it-mixed-codecs', topic))[0] === '4', { timeout: 30000 });
+    for (const name of ['gzip', 'snappy', 'lz4']) assert.ok(decoded[name] > 0, `consumer decoded ${name}`);
+
+    const afterConsumer = { ...decoded };
+    helper.getNode('mixed-h').receive({});
+    await waitFor(() => history.length === 1, { timeout: 30000 });
+    assert.deepEqual(history[0].payload.map((record) => record.value), expected);
+    for (const name of ['gzip', 'snappy', 'lz4']) assert.ok(decoded[name] > afterConsumer[name], `history decoded ${name}`);
+    const afterHistory = { ...decoded };
+    helper.getNode('mixed-r').receive({ payload: {} });
+    await waitFor(() => redrive.length === 1, { timeout: 30000 });
+    assert.equal(redrive[0].payload.redriven, 4);
+    assert.equal(redrive[0].payload.failed, 0);
+    const returned = await cluster.readAll(target);
+    assert.deepEqual(returned.map((record) => record.value.toString()).sort(), [...expected].sort());
+    for (const name of ['gzip', 'snappy', 'lz4']) assert.ok(decoded[name] > afterHistory[name], `redrive decoded ${name}`);
+    assert.deepEqual(crashes, []);
+  } finally {
+    for (const [type, factory] of original) CompressionCodecs[type] = factory;
+  }
+});
+
 test('manual ack: kill the process mid-processing, nothing lost after restart', { timeout: 120000 }, async () => {
   const topic = await cluster.createTopic('it-kill');
   await cluster.produce(topic, values(400));
@@ -124,25 +204,28 @@ test('two instances with one groupId: records split, no duplicates in steady sta
   const options = { bootstrap: cluster.bootstrap, topic, groupId: 'it-pair', ackDelayMs: 0 };
   const a = startWorker(options);
   const b = startWorker(options);
-  await Promise.all([a.waitFor((e) => e.some((x) => x.type === 'ready')), b.waitFor((e) => e.some((x) => x.type === 'ready'))]);
-  // Warm up until both members own partitions: the rebalance is over once each has processed something.
-  let round = 0;
-  while (!(a.processed().length && b.processed().length)) {
-    await cluster.produce(topic, values(8, `warm${round}-`));
-    round += 1;
+  try {
+    await Promise.all([a.waitFor((e) => e.some((x) => x.type === 'ready')), b.waitFor((e) => e.some((x) => x.type === 'ready'))]);
+    // Warm up until both members own partitions: the rebalance is over once each has processed something.
+    let round = 0;
+    while (!(a.processed().length && b.processed().length)) {
+      await cluster.produce(topic, values(8, `warm${round}-`).map((message, index) => ({ ...message, partition: index % 4 })));
+      round += 1;
+      await sleep(500);
+      if (round > 120) throw new Error('the group did not settle');
+    }
+    await sleep(2000);
+    await cluster.produce(topic, values(400, 'steady-').map((message, index) => ({ ...message, partition: index % 4 })));
+    const steady = () => [...a.processed(), ...b.processed()].filter((event) => String(event.value).startsWith('steady-'));
+    await waitFor(() => new Set(steady().map((event) => event.value)).size === 400, { timeout: 60000 });
     await sleep(500);
-    if (round > 120) throw new Error('the group did not settle');
+    const list = steady().map((event) => event.value);
+    assert.equal(list.length, 400, `no duplicates in steady state (${list.length - new Set(list).size} duplicates)`);
+    assert.ok(a.processed().some((event) => String(event.value).startsWith('steady-')), 'instance A got a share');
+    assert.ok(b.processed().some((event) => String(event.value).startsWith('steady-')), 'instance B got a share');
+  } finally {
+    await Promise.all([a.stop(), b.stop()]);
   }
-  await sleep(2000);
-  await cluster.produce(topic, values(400, 'steady-'));
-  const steady = () => [...a.processed(), ...b.processed()].filter((event) => String(event.value).startsWith('steady-'));
-  await waitFor(() => new Set(steady().map((event) => event.value)).size === 400, { timeout: 60000 });
-  await sleep(500);
-  const list = steady().map((event) => event.value);
-  assert.equal(list.length, 400, `no duplicates in steady state (${list.length - new Set(list).size} duplicates)`);
-  assert.ok(a.processed().some((event) => String(event.value).startsWith('steady-')), 'instance A got a share');
-  assert.ok(b.processed().some((event) => String(event.value).startsWith('steady-')), 'instance B got a share');
-  await Promise.all([a.stop(), b.stop()]);
 });
 
 test('flows.json export contains no secret; ${VAR} brokers resolve in a real Node-RED runtime (KFK-SEC-1, KFK-CON-7)', { timeout: 90000 }, async () => {
