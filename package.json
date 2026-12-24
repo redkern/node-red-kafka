@@ -65,8 +65,8 @@
     "protobufjs": "8.8.1"
   },
   "devDependencies": {
-    "@confluentinc/kafka-javascript": "1.11.0",
-    "@kafkajs/confluent-schema-registry": "3.9.0",
+    "@confluentinc/kafka-javascript": "1.11.1",
+    "@kafkajs/confluent-schema-registry": "4.1.0",
     "node-red": "^5.0.7",
     "node-red-node-test-helper": "0.3.6"
   },
